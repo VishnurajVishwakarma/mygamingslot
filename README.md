@@ -1,6 +1,6 @@
 # NEXUS
 
-NEXUS is a frontend-only gaming arena discovery and management experience built with Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide, Motion, TanStack Table, Recharts, React Hook Form, Zod and Zustand.
+NEXUS is a frontend-only gaming arena discovery and management experience organized as a pnpm monorepo. It uses Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide, Motion, TanStack Table, Recharts, React Hook Form, Zod and Zustand.
 
 ## Shared design direction
 
@@ -12,7 +12,7 @@ Dark and light appearance are available in both workspaces. Page and selection t
 
 The customer-facing app remains available at `/`, `/explore`, `/bookings`, `/wallet`, `/profile` and `/login`.
 
-NEXUS Studio is a separate operations workspace under `/studio`:
+NEXUS Studio is an independent Next.js workspace. It serves `/studio` and its modules; the customer app forwards `/studio` requests to it during local development and through `NEXUS_STUDIO_ORIGIN` in deployment:
 
 | Route | Module |
 | --- | --- |
@@ -34,16 +34,19 @@ NEXUS Studio is a separate operations workspace under `/studio`:
 | `/studio/audit` | Audit log preview |
 | `/studio/settings` | Organization and outlet settings |
 
-## Structure
+## Monorepo structure
 
-- `app/studio/layout.tsx` and `components/studio/studio-shell.tsx` provide the Studio shell, responsive navigation and workspace selectors.
-- `components/studio/modules/` contains feature screens for overview, command centre, operations, payments, people, insights and platform administration.
-- `components/studio/studio-ui.tsx` contains shared data tables, metrics, charts, dialogs and form controls.
-- `lib/studio-data.ts` defines typed mock records, module metadata and money helpers. All monetary values are integer paise (minor units).
-- `lib/studio-store.ts` holds the client-side Zustand demo state and simulated operations.
-- `app/globals.css` holds the shared petrol, copper and porcelain design tokens, customer themes, reduced-motion rules and desktop pointer-light effect.
-- `app/studio/studio.css` holds Studio-specific layout and responsive rules while using the shared brand colors for its dark and light themes.
-- `components/experience/` and `lib/experience-*` provide optional browser interaction preferences and progressive enhancement helpers.
+- `apps/customer/` is the public discovery and booking Next.js app. It owns customer routes, customer data and customer-specific components.
+- `apps/studio/` is a separate operations Next.js app on port `3001`. Its workspace keeps the `/studio` route prefix, Studio shell, module screens and mock operations data together.
+- `packages/ui/` contains the customized shadcn/ui primitives shared by both apps. New shadcn components belong in this package.
+- `packages/design-tokens/` owns the shared petrol, copper and porcelain design tokens, global typography and browser-native interaction styles.
+- `packages/experience/` contains optional browser interaction preferences and progressive enhancement helpers used by both apps.
+- `apps/studio/components/studio/modules/` contains overview, command centre, operations, payments, people, insights and platform administration screens.
+- `apps/studio/components/studio/studio-ui.tsx` contains Studio tables, metrics, dialogs and operational controls; the charts stay app-specific.
+- `apps/studio/lib/studio-data.ts` defines typed mock records, module metadata and money helpers. All monetary values are integer paise (minor units).
+- `apps/studio/lib/studio-store.ts` holds the Studio client-side Zustand demo state and simulated operations.
+
+The root `package.json` runs both apps and their checks. Workspace packages are linked through `pnpm-workspace.yaml`, and Next.js transpiles the shared source packages in each app.
 
 ## Demo interactions
 
@@ -54,11 +57,13 @@ The role selector only previews navigation. It is not authentication or authoriz
 ## Run locally
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and visit `/studio`.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) for the customer app. Studio runs independently at [http://127.0.0.1:3001/studio](http://127.0.0.1:3001/studio); the customer app also forwards `/studio` to that workspace. In local development, Studio's static assets are served from its own app origin so both standalone and proxied routes load the same shared styles.
+
+For separate app development, use `pnpm run dev:customer` or `pnpm run dev:studio`. The customer `/studio` forward requires the Studio app to be running. In deployment, set `NEXUS_STUDIO_ORIGIN` to the Studio app origin and `NEXT_PUBLIC_CUSTOMER_ORIGIN` to the public customer app origin before building both apps.
 
 ## Backend integration requirements
 
@@ -66,4 +71,4 @@ This implementation deliberately does not include a database, API, authenticatio
 
 ## Checks
 
-The project uses `npm run lint`, `npx tsc --noEmit` and `npm run build` for static checks and production compilation.
+Run `pnpm run lint`, `pnpm run typecheck` and `pnpm run build` from the workspace root for both apps.

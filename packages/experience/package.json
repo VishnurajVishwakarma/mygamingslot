@@ -1,0 +1,19 @@
+{
+  "name": "@nexus/experience",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./components/experience/*": "./src/components/experience/*.tsx",
+    "./lib/*": "./src/lib/*.ts"
+  },
+  "dependencies": {
+    "@nexus/ui": "workspace:*",
+    "lucide-react": "^1.82.0",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}
