@@ -1,4 +1,4 @@
-import { cn } from "cn"
+import { cn } from "@nexus/ui/lib/utils"
 
 import { Button } from "@nexus/ui/components/ui/button"
 import {
