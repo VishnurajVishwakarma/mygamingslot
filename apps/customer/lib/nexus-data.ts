@@ -1,4 +1,13 @@
 export type ArenaCategory = "PC Gaming" | "PS5" | "VR" | "Esports";
+export type GamingPlatform = "PC" | "PS5" | "VR";
+
+export type GamingGame = {
+  id: string;
+  title: string;
+  genre: string;
+  platform: GamingPlatform;
+  image: string;
+};
 
 export type Arena = {
   id: string;
@@ -11,6 +20,8 @@ export type Arena = {
   distance: string;
   image: string;
   availability: string;
+  supportedGameIds: string[];
+  platforms: GamingPlatform[];
   featured?: boolean;
 };
 
@@ -26,6 +37,8 @@ export const arenas: Arena[] = [
     distance: "1.2 km away",
     image: "/nexus-arena-hero.jpg",
     availability: "6 stations free",
+    supportedGameIds: ["valorant", "call-of-duty", "fortnite"],
+    platforms: ["PC"],
     featured: true,
   },
   {
@@ -39,6 +52,8 @@ export const arenas: Arena[] = [
     distance: "3.4 km away",
     image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1400&q=88",
     availability: "3 stations free",
+    supportedGameIds: ["valorant", "call-of-duty", "fortnite"],
+    platforms: ["PC"],
     featured: true,
   },
   {
@@ -52,6 +67,8 @@ export const arenas: Arena[] = [
     distance: "5.1 km away",
     image: "https://images.unsplash.com/photo-1603481546238-487240415921?auto=format&fit=crop&w=1400&q=88",
     availability: "8 stations free",
+    supportedGameIds: ["fc26", "gran-turismo", "fortnite"],
+    platforms: ["PS5"],
   },
   {
     id: "neon",
@@ -64,6 +81,8 @@ export const arenas: Arena[] = [
     distance: "6.7 km away",
     image: "https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=1400&q=88",
     availability: "2 stations free",
+    supportedGameIds: ["beat-saber", "superhot-vr"],
+    platforms: ["VR"],
   },
   {
     id: "checkpoint",
@@ -76,6 +95,8 @@ export const arenas: Arena[] = [
     distance: "7.2 km away",
     image: "https://images.unsplash.com/photo-1598550476439-6847785fcea6?auto=format&fit=crop&w=1400&q=88",
     availability: "4 stations free",
+    supportedGameIds: ["fc26", "gran-turismo", "fortnite"],
+    platforms: ["PS5"],
   },
   {
     id: "frag",
@@ -88,6 +109,8 @@ export const arenas: Arena[] = [
     distance: "8.6 km away",
     image: "https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=1400&q=88",
     availability: "5 stations free",
+    supportedGameIds: ["valorant", "call-of-duty", "fortnite"],
+    platforms: ["PC"],
   },
 ];
 
@@ -123,6 +146,58 @@ export const gameLibrary = [
     title: "Gran Turismo 7",
     platform: "PS5 · Racing",
     image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=720&q=82",
+  },
+];
+
+export const bookingGames: GamingGame[] = [
+  {
+    id: "valorant",
+    title: "Valorant",
+    genre: "Tactical shooter",
+    platform: "PC",
+    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "fc26",
+    title: "EA SPORTS FC 26",
+    genre: "Football",
+    platform: "PS5",
+    image: "https://images.unsplash.com/photo-1574629810360-7c6b73f7b4f4?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "call-of-duty",
+    title: "Call of Duty",
+    genre: "Action",
+    platform: "PC",
+    image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "gran-turismo",
+    title: "Gran Turismo 7",
+    genre: "Racing",
+    platform: "PS5",
+    image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "beat-saber",
+    title: "Beat Saber",
+    genre: "Rhythm · VR",
+    platform: "VR",
+    image: "https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "fortnite",
+    title: "Fortnite",
+    genre: "Battle royale",
+    platform: "PC",
+    image: "https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=720&q=82",
+  },
+  {
+    id: "superhot-vr",
+    title: "SUPERHOT VR",
+    genre: "Action · VR",
+    platform: "VR",
+    image: "https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=720&q=82",
   },
 ];
 

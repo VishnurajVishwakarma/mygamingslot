@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
@@ -22,5 +23,8 @@
     "react-hook-form": "^7.92.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
