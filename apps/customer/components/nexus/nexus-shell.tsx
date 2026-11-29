@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Input } from "@nexus/ui/components/ui/input";
+import { MyGamingSlotMark } from "@nexus/ui/components/mygamingslot-mark";
 import { useNexus } from "@/components/nexus/nexus-provider";
 import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
 import { useExperienceStore } from "@nexus/experience/lib/experience-store";
@@ -35,11 +36,11 @@ const cities = ["Mumbai", "Pune", "Bengaluru", "Delhi"];
 
 function Brand() {
   return (
-    <Link href="/" aria-label="NEXUS home" className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-      <span className="grid size-5 place-items-center text-primary sm:size-6">
-        <Gamepad2 size={19} strokeWidth={2.2} />
+    <Link href="/" aria-label="mygamingslot home" className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+      <span className="grid size-6 place-items-center text-[#E8DFD2] sm:size-7">
+        <MyGamingSlotMark className="size-full" />
       </span>
-      <span className="font-heading text-base font-bold tracking-[0.03em] text-foreground">NEXUS<span className="text-primary">.</span></span>
+      <span className="font-heading text-[14px] font-bold tracking-[-0.055em] text-foreground sm:text-base">mygaming<span>slot</span><span className="text-[#BD7955]">.</span></span>
     </Link>
   );
 }

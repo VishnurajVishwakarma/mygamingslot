@@ -319,7 +319,7 @@ export function BookingsPage() {
             <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment method</p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" aria-pressed={useWallet} onClick={() => { setUseWallet(true); triggerCustomerFeedback("payment-select"); }} disabled={balance < total - savings} className={"min-h-[70px] rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 " + (useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>
-                <span className="flex items-center justify-between text-xs font-semibold">NEXUS Wallet {useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
+                <span className="flex items-center justify-between text-xs font-semibold">mygamingslot Wallet {useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">{formatINR(balance)} available</span>
               </button>
               <button type="button" aria-pressed={!useWallet} onClick={() => { setUseWallet(false); triggerCustomerFeedback("payment-select"); }} className={"min-h-[70px] rounded-xl border p-3 text-left transition " + (!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>

@@ -48,10 +48,10 @@ export function WalletPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Your play funds</p>
-          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">NEXUS Wallet</h1>
+          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">mygamingslot Wallet</h1>
           <p className="mt-2 text-sm text-muted-foreground">Good games start with a little balance.</p>
         </div>
-        <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("notification"); notify("All wallet payments are protected by NEXUS."); }} className="h-10 w-fit rounded-xl border-border bg-card text-foreground hover:bg-muted">
+        <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("notification"); notify("All wallet activity stays within your mygamingslot demo wallet."); }} className="h-10 w-fit rounded-xl border-border bg-card text-foreground hover:bg-muted">
           <CircleHelp size={16} /> Wallet help
         </Button>
       </div>
@@ -64,7 +64,7 @@ export function WalletPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="grid size-9 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/20"><Gamepad2 size={19} /></span>
-                <div><p className="font-heading text-sm font-bold tracking-[0.12em] text-white">NEXUS<span className="text-primary">.</span></p><p className="text-[10px] font-medium uppercase tracking-[0.13em] text-white/55">Digital wallet</p></div>
+                <div><p className="font-heading text-sm font-bold tracking-[-0.04em] text-white">mygamingslot<span className="text-[#D39B79]">.</span></p><p className="text-[10px] font-medium uppercase tracking-[0.13em] text-white/55">Digital wallet</p></div>
               </div>
               <Badge variant="outline" className="h-7 border-white/20 bg-[#14272F]/55 px-2.5 text-[10px] font-semibold text-white"><span className="mr-1.5 size-1.5 rounded-full bg-primary" /> Active</Badge>
             </div>
@@ -123,7 +123,7 @@ export function WalletPage() {
               </ul>
             ) : <div className="p-8 text-center text-sm text-muted-foreground">No transactions yet.</div>}
           </Card>
-          <p className="mt-2 flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground"><History size={12} /> Transactions from your recent NEXUS sessions</p>
+          <p className="mt-2 flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground"><History size={12} /> Transactions from your recent mygamingslot sessions</p>
         </section>
       </div>
 
@@ -133,7 +133,7 @@ export function WalletPage() {
           <Card className="nexus-membership-surface relative overflow-hidden rounded-[20px] border-primary/20 p-5 ring-0">
             <div aria-hidden="true" className="absolute -right-8 -top-12 size-40 rounded-full bg-primary/20 blur-3xl" />
             <div className="relative flex items-start justify-between"><span className="grid size-10 place-items-center rounded-xl bg-primary/15 text-primary"><Crown size={20} /></span><Badge variant="outline" className="border-white/20 bg-white/10 text-white">LEVEL 02</Badge></div>
-            <h3 className="relative mt-5 font-heading text-lg font-bold">NEXUS Plus</h3>
+            <h3 className="relative mt-5 font-heading text-lg font-bold">mygamingslot Plus</h3>
             <p className="relative mt-1 text-xs leading-5 text-white/60">Your membership unlocks 10% off every booking.</p>
             <div className="relative mt-4 flex items-center gap-2 text-xs font-semibold text-primary"><Check size={14} /> Active until Dec 31, 2026</div>
           </Card>

@@ -8,8 +8,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "NEXUS Studio", template: "%s · NEXUS Studio" },
-  description: "The operating workspace for NEXUS gaming venues.",
+  title: { default: "mygamingslot Studio", template: "%s · mygamingslot Studio" },
+  description: "The operating workspace for mygamingslot gaming venues.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

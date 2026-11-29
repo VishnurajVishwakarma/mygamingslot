@@ -165,7 +165,7 @@ export function ProfilePage() {
           </section>
 
           <section>
-            <SectionHeading title="Account settings" detail="Fine-tune your NEXUS experience" />
+            <SectionHeading title="Account settings" detail="Fine-tune your mygamingslot experience" />
             <Card className="divide-y divide-border rounded-[20px] border-border bg-card px-4 ring-0 sm:px-5">
               <SettingRow icon={<Bell size={16} />} title="Booking reminders" description="Get a heads-up before your session" checked={reminders} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setReminders(enabled); }} />
               <SettingRow icon={<Gamepad2 size={16} />} title="Game & arena updates" description="New spots and events near you" checked={news} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setNews(enabled); }} />

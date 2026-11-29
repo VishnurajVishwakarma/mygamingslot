@@ -1,10 +1,10 @@
-# NEXUS
+# mygamingslot
 
-NEXUS is a frontend-only gaming arena discovery and management experience organized as a pnpm monorepo. It uses Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide, Motion, TanStack Table, Recharts, React Hook Form, Zod and Zustand.
+mygamingslot is a frontend-only gaming arena discovery and management experience organized as a pnpm monorepo. It uses Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide, Motion, TanStack Table, Recharts, React Hook Form, Zod and Zustand.
 
 ## Shared design direction
 
-The customer experience and NEXUS Studio use one browser-native design language: deep petrol and midnight ocean surfaces, burnished copper actions, warm sand details and porcelain light mode. Space Grotesk leads headings and Geist supports reading and operational data. Arena imagery and a live station floor keep the gaming identity visible while controls remain calm and readable.
+The customer experience and mygamingslot Studio use one browser-native design language: deep petrol and midnight ocean surfaces, burnished copper actions, warm sand details and porcelain light mode. The supplied mygamingslot logo mark is shared across both apps and used in each app's SVG and ICO icons. Space Grotesk leads headings and Geist supports reading and operational data. Arena imagery and a live station floor keep the gaming identity visible while controls remain calm and readable.
 
 Dark and light appearance are available in both workspaces. Page and selection transitions use short spring motion and honor `prefers-reduced-motion`. Desktop arena and station cards have restrained pointer lighting; touch layouts keep native scrolling and tap controls. Optional signature audio, supported vibration and gamepad focus navigation are off by default and configurable from the customer profile or Studio appearance settings. These are browser enhancements only; the site does not depend on a native app, 3D scene, audio, haptics or a connected controller.
 
@@ -12,7 +12,7 @@ Dark and light appearance are available in both workspaces. Page and selection t
 
 The customer-facing app remains available at `/`, `/explore`, `/bookings`, `/wallet`, `/profile` and `/login`.
 
-NEXUS Studio is an independent Next.js workspace. It serves `/studio` and its modules; the customer app forwards `/studio` requests to it during local development and through `NEXUS_STUDIO_ORIGIN` in deployment:
+mygamingslot Studio is an independent Next.js workspace. It serves `/studio` and its modules; the customer app forwards `/studio` requests to it during local development and through `NEXUS_STUDIO_ORIGIN` in deployment:
 
 | Route | Module |
 | --- | --- |

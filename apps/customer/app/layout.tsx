@@ -8,7 +8,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "NEXUS — Find your arena", template: "%s · NEXUS" },
+  title: { default: "mygamingslot — Find your arena", template: "%s · mygamingslot" },
   description: "Find, compare and book premium gaming arenas near you.",
 };
 

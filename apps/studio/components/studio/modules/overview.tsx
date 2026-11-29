@@ -46,7 +46,7 @@ export function OverviewPage() {
 
   return (
     <div>
-      <PageHeader title="Business overview" description="A live pulse on the venues, sessions and revenue that keep your arena moving." eyebrow="NEXUS Studio · Sunday, Mumbai" actions={<Button nativeButton={false} render={<Link href="/studio/command" />} className="studio-primary-button h-9 gap-2 text-xs"><Gamepad2 size={15} /> Open command centre <ArrowRight size={14} /></Button>} />
+      <PageHeader title="Business overview" description="A live pulse on the venues, sessions and revenue that keep your arena moving." eyebrow="mygamingslot Studio · Sunday, Mumbai" actions={<Button nativeButton={false} render={<Link href="/studio/command" />} className="studio-primary-button h-9 gap-2 text-xs"><Gamepad2 size={15} /> Open command centre <ArrowRight size={14} /></Button>} />
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-studio-lime/20 bg-studio-lime/[.045] px-3 py-2"><span className="studio-live-dot" /><span className="text-[10px] font-semibold text-studio-fg">Bandra Arena is live</span><span className="text-[10px] text-studio-muted">· Last synced just now</span><span className="ml-auto font-mono text-[9px] text-studio-muted">MUM-01</span></div>
       <section aria-label="Key business metrics" className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard label="Net revenue today" value={formatINR(2_914_000)} detail="Across sessions, bookings and POS" change="+12.8%" icon={Banknote} />

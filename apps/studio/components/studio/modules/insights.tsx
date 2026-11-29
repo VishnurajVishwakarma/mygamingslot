@@ -84,7 +84,7 @@ const AUDIT_SEED: AuditRecord[] = [
   { id: "AUD-8399", time: new Date(DEMO_NOW.getTime() - 39 * 60_000).toISOString(), actor: "Rohit Shah", role: "Cashier", action: "Recorded manual UPI", target: "TX-98120 · UPI-3F9P", outlet: "Andheri Station", severity: "sensitive" },
   { id: "AUD-8398", time: new Date(DEMO_NOW.getTime() - 63 * 60_000).toISOString(), actor: "System", role: "Automation", action: "Usage threshold notice", target: "WhatsApp · 80% monthly cap", outlet: "All outlets", severity: "system" },
   { id: "AUD-8397", time: new Date(DEMO_NOW.getTime() - 120 * 60_000).toISOString(), actor: "Aarav Mehta", role: "Organization owner", action: "Changed workspace plan", target: "Growth → Scale", outlet: "All outlets", severity: "sensitive" },
-  { id: "AUD-8396", time: new Date(DEMO_NOW.getTime() - 185 * 60_000).toISOString(), actor: "Priya Nair", role: "Administrator", action: "Added staff invitation", target: "rohit@nexus.gg · Cashier", outlet: "Andheri Station", severity: "normal" },
+  { id: "AUD-8396", time: new Date(DEMO_NOW.getTime() - 185 * 60_000).toISOString(), actor: "Priya Nair", role: "Administrator", action: "Added staff invitation", target: "rohit@mygamingslot.com · Cashier", outlet: "Andheri Station", severity: "normal" },
 ];
 
 export function AuditPage() {

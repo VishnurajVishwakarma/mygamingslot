@@ -142,7 +142,7 @@ export function ExplorePage() {
       ) : (
         <EmptyState
           title="No arenas match your search"
-          description="Try a different area, category or search term. New arenas are joining NEXUS every week."
+          description="Try a different area, category or search term. New arenas are joining mygamingslot every week."
           action={<Button variant="outline" onClick={() => { setQuery(""); setCategory(""); setAvailableOnly(false); }} className="mt-4 h-10 rounded-xl border-border bg-card">Reset filters</Button>}
         />
       )}

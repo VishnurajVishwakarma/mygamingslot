@@ -54,7 +54,7 @@ export function HomePage() {
               className="aspect-[1.8] w-full rounded-[18px] border border-white/10 sm:rounded-[24px]"
             />
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-start gap-2 p-2.5 sm:p-4">
-              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[9px] font-semibold text-white/90 backdrop-blur-md sm:text-[10px]">NEXUS ARENA SPOTLIGHT</span>
+              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[9px] font-semibold text-white/90 backdrop-blur-md sm:text-[10px]">MYGAMINGSLOT ARENA SPOTLIGHT</span>
             </div>
           </div>
         </motion.div>
@@ -140,7 +140,7 @@ export function HomePage() {
         {[
           { icon: UsersRound, title: "Play together", text: "Squad up at 120+ local arenas" },
           { icon: Clock3, title: "Book by the hour", text: "Plans that fit your play" },
-          { icon: Sparkles, title: "NEXUS rewards", text: "Earn points every session" },
+          { icon: Sparkles, title: "mygamingslot rewards", text: "Earn points every session" },
         ].map(({ icon: Icon, title, text }) => (
           <div key={title} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon size={18} /></span>

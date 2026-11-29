@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
+import { MyGamingSlotMark } from "@nexus/ui/components/mygamingslot-mark";
 import { Input } from "@nexus/ui/components/ui/input";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { ScrollArea } from "@nexus/ui/components/ui/scroll-area";
@@ -38,11 +39,11 @@ const roleOptions: StudioRole[] = ["owner", "admin", "manager", "receptionist", 
 
 function StudioBrand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/studio" aria-label="NEXUS Studio overview" className="group flex min-w-0 items-center gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-studio-border bg-studio-panel text-studio-lime shadow-[0_0_24px_rgba(189,121,85,.08)]">
-        <Gamepad2 size={19} strokeWidth={2.2} />
+    <Link href="/studio" aria-label="mygamingslot Studio overview" className="group flex min-w-0 items-center gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-studio-border bg-studio-panel text-[#E8DFD2] shadow-[0_0_24px_rgba(189,121,85,.08)]">
+        <MyGamingSlotMark className="size-6" />
       </span>
-      {!compact ? <span className="min-w-0"><span className="block truncate font-heading text-[14px] font-bold tracking-[0.06em] text-studio-fg">NEXUS<span className="text-studio-lime">.</span> STUDIO</span><span className="mt-0.5 block truncate text-[10px] font-medium tracking-wide text-studio-muted">Business workspace</span></span> : null}
+      {!compact ? <span className="min-w-0"><span className="block truncate font-heading text-[13px] font-bold tracking-[-0.04em] text-studio-fg">mygamingslot<span className="text-[#BD7955]">.</span> STUDIO</span><span className="mt-0.5 block truncate text-[10px] font-medium tracking-wide text-studio-muted">Business workspace</span></span> : null}
     </Link>
   );
 }
@@ -314,7 +315,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open Studio navigation" className="studio-mobile-menu-trigger"><Menu size={18} /></Button>} />
                 <SheetContent side="left" className="studio-sheet w-[min(310px,88vw)] border-r border-studio-border bg-studio-bg p-0 text-studio-fg">
-                  <SheetHeader className="sr-only"><SheetTitle>Studio modules</SheetTitle><SheetDescription>Navigate through all NEXUS Studio workspaces.</SheetDescription></SheetHeader>
+                  <SheetHeader className="sr-only"><SheetTitle>Studio modules</SheetTitle><SheetDescription>Navigate through all mygamingslot Studio workspaces.</SheetDescription></SheetHeader>
                   <Sidebar mobile onNavigate={() => setMobileMenuOpen(false)} />
                 </SheetContent>
               </Sheet>
@@ -325,7 +326,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           </header>
           <div className="studio-context-bar">
             <div className="flex min-w-0 items-center gap-2 text-[11px] text-studio-muted">
-              <span className="hidden md:inline">NEXUS Studio</span><ChevronDown size={12} className="hidden rotate-[-90deg] md:inline" />
+              <span className="hidden md:inline">mygamingslot Studio</span><ChevronDown size={12} className="hidden rotate-[-90deg] md:inline" />
               <span className="truncate font-medium text-studio-fg">{activeModule?.label ?? "Workspace"}</span>
             </div>
             <div className="flex items-center gap-2"><span className="studio-role-preview"><span className="size-1.5 rounded-full bg-studio-violet" />{ROLE_LABELS[role]} <span className="hidden sm:inline">· demo view</span></span><span className="hidden font-mono text-[10px] text-studio-muted lg:inline">TODAY · {new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "2-digit", month: "short" }).format(new Date(DEMO_NOW)).toUpperCase()}</span></div>

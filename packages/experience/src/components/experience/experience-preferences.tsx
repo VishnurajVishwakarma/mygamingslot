@@ -96,7 +96,7 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
       </div>
 
       <div className="rounded-xl border border-border/70 bg-background/50 px-3">
-        <PreferenceRow id="nexus-sound" label="Interface sounds" description="Enable your chosen NEXUS sound theme" checked={sound} onCheckedChange={updateSound} icon={sound ? Volume2 : VolumeX} />
+        <PreferenceRow id="nexus-sound" label="Interface sounds" description="Enable your chosen mygamingslot sound theme" checked={sound} onCheckedChange={updateSound} icon={sound ? Volume2 : VolumeX} />
         <PreferenceRow id="nexus-button-sounds" label="Button and selection sounds" description="Tactile feedback when you press or choose an option" checked={buttonSounds} onCheckedChange={(enabled) => updateToggle(setButtonSounds, enabled)} disabled={!sound} icon={AudioLines} />
         <PreferenceRow id="nexus-hover-sounds" label="Hover sounds" description="Quiet pointer feedback on important controls; off by default" checked={hoverSounds} onCheckedChange={(enabled) => updateToggle(setHoverSounds, enabled)} disabled={!sound} icon={Waves} />
         <PreferenceRow id="nexus-notification-sounds" label="Notification sounds" description="A short cue when a useful update arrives" checked={notificationSounds} onCheckedChange={(enabled) => updateToggle(setNotificationSounds, enabled)} disabled={!sound} icon={AudioLines} />

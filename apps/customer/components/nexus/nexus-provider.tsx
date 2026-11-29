@@ -73,7 +73,7 @@ const NexusContext = createContext<NexusContextValue | null>(null);
 
 const initialBookings: Booking[] = [
   {
-    id: "NXS-2481",
+    id: "MGS-2481",
     arenaId: "vertex",
     arenaName: "Vertex Gaming Hub",
     neighborhood: "Bandra West, Mumbai",
@@ -86,7 +86,7 @@ const initialBookings: Booking[] = [
     status: "upcoming",
   },
   {
-    id: "NXS-2264",
+    id: "MGS-2264",
     arenaId: "pixel",
     arenaName: "Pixel Playground",
     neighborhood: "Powai, Mumbai",
@@ -145,7 +145,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       {
         id: "tx-" + Date.now(),
         title: "Wallet top-up",
-        detail: "NEXUS Wallet · Added funds",
+        detail: "mygamingslot Wallet · Added funds",
         amount,
         date: "Just now",
         kind: "credit",
@@ -156,7 +156,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
   }, [notify]);
 
   const createBooking = useCallback((booking: NewBooking, useWallet: boolean) => {
-    const confirmedBooking: Booking = { ...booking, id: "NXS-" + String(Date.now()).slice(-5), status: "upcoming" };
+    const confirmedBooking: Booking = { ...booking, id: "MGS-" + String(Date.now()).slice(-5), status: "upcoming" };
     setBookings((current) => [confirmedBooking, ...current]);
     if (useWallet) {
       setBalance((current) => current - booking.total);

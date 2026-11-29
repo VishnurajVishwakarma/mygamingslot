@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div aria-label="Loading NEXUS" aria-busy="true" className="space-y-6">
+    <div aria-label="Loading mygamingslot" aria-busy="true" className="space-y-6">
       <div className="skeleton-shimmer h-6 w-28 rounded-full" />
       <div className="skeleton-shimmer h-11 w-2/3 rounded-xl" />
       <div className="skeleton-shimmer h-5 w-full max-w-xl rounded-lg" />

@@ -30,7 +30,7 @@ export function playInteractionCue(cue: InteractionCue = "tap", surface: Experie
         oscillator.type = "sine";
         oscillator.frequency.setValueAtTime(tone.frequency, now);
         oscillator.frequency.exponentialRampToValueAtTime(tone.frequency * 0.78, now + tone.duration);
-        gain.gain.setValueAtTime(surface === "studio" ? 0.012 : 0.022, now);
+        gain.gain.setValueAtTime(surface === "studio" ? 0.04 : 0.07, now);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.duration);
         oscillator.connect(gain);
         gain.connect(audio.destination);

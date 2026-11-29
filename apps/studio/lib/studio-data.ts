@@ -82,7 +82,7 @@ export type Organization = { id: string; name: string; initials: string; plan: s
 export type Outlet = { id: string; orgId: string; name: string; city: string; code: string; status: "live" | "setup" };
 
 export const ORGANIZATIONS: Organization[] = [
-  { id: "nexus-group", name: "NEXUS Gaming Group", initials: "NX", plan: "Scale" },
+  { id: "nexus-group", name: "mygamingslot Gaming Group", initials: "MG", plan: "Scale" },
   { id: "level-up", name: "Level Up Social", initials: "LU", plan: "Growth" },
 ];
 
@@ -200,7 +200,7 @@ export const PRODUCT_SEED: PosProduct[] = [
   { id: "PR-03", name: "Masala fries", category: "Snacks", pricePaise: 14000, stock: 12, icon: "fries" },
   { id: "PR-04", name: "Loaded nachos", category: "Snacks", pricePaise: 22000, stock: 9, icon: "snack" },
   { id: "PR-05", name: "Instant noodles", category: "Snacks", pricePaise: 9000, stock: 16, icon: "bowl" },
-  { id: "PR-06", name: "NEXUS grip socks", category: "Merch", pricePaise: 29900, stock: 15, icon: "sock" },
+  { id: "PR-06", name: "mygamingslot grip socks", category: "Merch", pricePaise: 29900, stock: 15, icon: "sock" },
   { id: "PR-07", name: "Bottled water", category: "Drinks", pricePaise: 5000, stock: 32, icon: "drop" },
   { id: "PR-08", name: "Chocolate bar", category: "Snacks", pricePaise: 7000, stock: 21, icon: "chocolate" },
 ];
@@ -217,11 +217,11 @@ export const TRANSACTION_SEED: Transaction[] = [
 
 export type StaffMember = { id: string; name: string; email: string; role: StudioRole; outlet: string; lastActive: string; status: "active" | "invited" | "suspended" };
 export const STAFF_SEED: StaffMember[] = [
-  { id: "ST-102", name: "Aarav Mehta", email: "aarav@nexus.gg", role: "owner", outlet: "All outlets", lastActive: "Now", status: "active" },
-  { id: "ST-103", name: "Priya Nair", email: "priya@nexus.gg", role: "admin", outlet: "All outlets", lastActive: "4 min ago", status: "active" },
-  { id: "ST-104", name: "Kunal Desai", email: "kunal@nexus.gg", role: "manager", outlet: "Bandra Arena", lastActive: "12 min ago", status: "active" },
-  { id: "ST-105", name: "Aisha Khan", email: "aisha@nexus.gg", role: "receptionist", outlet: "Bandra Arena", lastActive: "24 min ago", status: "active" },
-  { id: "ST-106", name: "Rohit Shah", email: "rohit@nexus.gg", role: "cashier", outlet: "Andheri Station", lastActive: "Yesterday", status: "invited" },
+  { id: "ST-102", name: "Aarav Mehta", email: "aarav@mygamingslot.com", role: "owner", outlet: "All outlets", lastActive: "Now", status: "active" },
+  { id: "ST-103", name: "Priya Nair", email: "priya@mygamingslot.com", role: "admin", outlet: "All outlets", lastActive: "4 min ago", status: "active" },
+  { id: "ST-104", name: "Kunal Desai", email: "kunal@mygamingslot.com", role: "manager", outlet: "Bandra Arena", lastActive: "12 min ago", status: "active" },
+  { id: "ST-105", name: "Aisha Khan", email: "aisha@mygamingslot.com", role: "receptionist", outlet: "Bandra Arena", lastActive: "24 min ago", status: "active" },
+  { id: "ST-106", name: "Rohit Shah", email: "rohit@mygamingslot.com", role: "cashier", outlet: "Andheri Station", lastActive: "Yesterday", status: "invited" },
 ];
 
 export const DAILY_ANALYTICS = [
