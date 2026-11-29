@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { isBookingCancellationEligible } from "@/lib/booking-policies";
 
 export type Booking = {
   id: string;
@@ -17,13 +18,18 @@ export type Booking = {
   arenaName: string;
   neighborhood: string;
   category: string;
+  gameId?: string;
   date: string;
+  dateKey?: string;
   time: string;
+  startMinute?: number;
   duration: number;
+  durationMinutes?: number;
   station: string;
+  stationIds?: string[];
   total: number;
-  status: "upcoming" | "completed";
-  paymentStatus: "paid" | "due";
+  status: "upcoming" | "completed" | "cancelled";
+  paymentStatus: "paid" | "due" | "refund-pending" | "void";
   paymentMethod: "wallet" | "pay-at-outlet";
   checkInQr?: string;
 };
@@ -51,6 +57,7 @@ type NexusContextValue = {
   topUp: (amount: number) => void;
   bookings: Booking[];
   createBooking: (booking: NewBooking, useWallet: boolean) => Booking;
+  cancelBooking: (bookingId: string) => boolean;
   selectedArenaId: string;
   selectArena: (id: string) => void;
   notice: string;
@@ -113,13 +120,76 @@ const initialTransactions: WalletTransaction[] = [
   { id: "tx-3", title: "Arena booking", detail: "Respawn Arena · 3 hrs", amount: -660, date: "Nov 18, 2026", kind: "debit" },
 ];
 
+const bookingsStorageKey = "nexus-customer-bookings-v1";
+let browserBookingsSnapshot: Booking[] = initialBookings;
+let browserBookingsLoaded = false;
+const bookingListeners = new Set<() => void>();
+
+function isStoredBooking(value: unknown): value is Booking {
+  if (!value || typeof value !== "object") return false;
+  const booking = value as Partial<Booking>;
+  return typeof booking.id === "string"
+    && typeof booking.arenaId === "string"
+    && typeof booking.arenaName === "string"
+    && typeof booking.date === "string"
+    && typeof booking.time === "string"
+    && typeof booking.duration === "number"
+    && typeof booking.station === "string"
+    && typeof booking.total === "number"
+    && ["upcoming", "completed", "cancelled"].includes(booking.status ?? "")
+    && ["paid", "due", "refund-pending", "void"].includes(booking.paymentStatus ?? "")
+    && ["wallet", "pay-at-outlet"].includes(booking.paymentMethod ?? "");
+}
+
+function getBookingsSnapshot() {
+  if (typeof window === "undefined") return initialBookings;
+  if (!browserBookingsLoaded) {
+    try {
+      const saved = window.localStorage.getItem(bookingsStorageKey);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        browserBookingsSnapshot = Array.isArray(parsed) && parsed.every(isStoredBooking) ? parsed : initialBookings;
+      } else {
+        browserBookingsSnapshot = initialBookings;
+      }
+    } catch {
+      browserBookingsSnapshot = initialBookings;
+    }
+    browserBookingsLoaded = true;
+  }
+  return browserBookingsSnapshot;
+}
+
+function subscribeBookings(listener: () => void) {
+  bookingListeners.add(listener);
+  const syncFromStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== bookingsStorageKey) return;
+    browserBookingsLoaded = false;
+    getBookingsSnapshot();
+    bookingListeners.forEach((subscriber) => subscriber());
+  };
+  window.addEventListener("storage", syncFromStorage);
+  return () => {
+    bookingListeners.delete(listener);
+    window.removeEventListener("storage", syncFromStorage);
+  };
+}
+
+function saveBookingsSnapshot(bookings: Booking[]) {
+  browserBookingsSnapshot = bookings;
+  browserBookingsLoaded = true;
+  try { window.localStorage.setItem(bookingsStorageKey, JSON.stringify(bookings)); }
+  catch { /* Keep this session usable when local storage is unavailable. */ }
+  bookingListeners.forEach((listener) => listener());
+}
+
 export function NexusProvider({ children }: { children: ReactNode }) {
   const [city, setCity] = useState("Mumbai");
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
   const [favorites, setFavorites] = useState(["vertex", "neon"]);
   const [balance, setBalance] = useState(2480);
   const [transactions, setTransactions] = useState(initialTransactions);
-  const [bookings, setBookings] = useState(initialBookings);
+  const bookings = useSyncExternalStore(subscribeBookings, getBookingsSnapshot, () => initialBookings);
   const [selectedArenaId, selectArena] = useState("vertex");
   const [notice, setNotice] = useState("");
 
@@ -170,7 +240,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       paymentStatus: useWallet ? "paid" : "due",
       paymentMethod: useWallet ? "wallet" : "pay-at-outlet",
     };
-    setBookings((current) => [confirmedBooking, ...current]);
+    saveBookingsSnapshot([confirmedBooking, ...getBookingsSnapshot()]);
     if (useWallet) {
       setBalance((current) => current - booking.total);
       setTransactions((current) => [
@@ -189,6 +259,19 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     return confirmedBooking;
   }, [notify]);
 
+  const cancelBooking = useCallback((bookingId: string) => {
+    const current = getBookingsSnapshot();
+    const booking = current.find((item) => item.id === bookingId);
+    if (!booking || !isBookingCancellationEligible(booking)) return false;
+    saveBookingsSnapshot(current.map((item) => item.id === bookingId
+      ? { ...item, status: "cancelled", paymentStatus: item.paymentStatus === "paid" ? "refund-pending" : "void" }
+      : item));
+    notify(booking.paymentStatus === "paid"
+      ? "Demo reservation cancelled. Wallet refund status is not connected."
+      : "Demo reservation cancelled. No payment was collected.");
+    return true;
+  }, [notify]);
+
   const value = useMemo(
     () => ({
       city,
@@ -202,12 +285,13 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       topUp,
       bookings,
       createBooking,
+      cancelBooking,
       selectedArenaId,
       selectArena,
       notice,
       notify,
     }),
-    [city, theme, setTheme, favorites, toggleFavorite, balance, transactions, topUp, bookings, createBooking, selectedArenaId, notice, notify],
+    [city, theme, setTheme, favorites, toggleFavorite, balance, transactions, topUp, bookings, createBooking, cancelBooking, selectedArenaId, notice, notify],
   );
 
   return <NexusContext.Provider value={value}>{children}</NexusContext.Provider>;

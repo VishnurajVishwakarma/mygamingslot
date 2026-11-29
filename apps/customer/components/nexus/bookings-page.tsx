@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { CalendarDays, CheckCircle2, CreditCard, Gamepad2, MapPin, ShieldCheck } from "lucide-react";
+import { CalendarDays, CheckCircle2, CreditCard, Gamepad2, MapPin, ShieldCheck, TicketCheck } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
 import {
@@ -38,7 +38,9 @@ import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback
 import { motionDuration } from "@nexus/experience/lib/customer-motion";
 import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 import { BookingConfirmationDialog } from "@nexus/experience/components/experience/booking-confirmation/booking-confirmation";
+import { GamingBookingTicket } from "@nexus/experience/components/experience/booking-confirmation/gaming-booking-ticket";
 import type { BookingConfirmationState, BookingPassDetails } from "@nexus/experience/components/experience/booking-confirmation/types";
+import { isBookingCancellationEligible } from "@/lib/booking-policies";
 
 function formatDateLabel(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
@@ -57,9 +59,44 @@ function makeAvailabilityQuery(
   return { dateKey, gameId, platform, durationMinutes, stationCount, settings, now };
 }
 
+function toBookingTicketDetails(booking: Booking): BookingPassDetails {
+  const platform = booking.category === "PS5" ? "PS5" : booking.category === "VR" ? "VR" : "PC";
+  const game = bookingGames.find((item) => item.id === booking.gameId)
+    ?? bookingGames.find((item) => item.platform === platform)
+    ?? bookingGames[0];
+  const stationNames = booking.station.split(/\s+\+\s+/).filter(Boolean);
+  const durationMinutes = booking.durationMinutes ?? Math.round(booking.duration * 60);
+
+  return {
+    reference: booking.id,
+    arenaName: booking.arenaName,
+    neighborhood: booking.neighborhood,
+    gameName: game.title,
+    gameArtwork: game.image,
+    gamePlatform: game.platform,
+    station: booking.station,
+    stationNames,
+    stationCount: booking.stationIds?.length ?? stationNames.length,
+    zone: booking.category,
+    platform: booking.category,
+    date: booking.date,
+    startTime: booking.time,
+    endTime: booking.startMinute === undefined ? undefined : formatTime(booking.startMinute + durationMinutes),
+    duration: booking.duration,
+    durationLabel: formatDuration(durationMinutes),
+    total: booking.total,
+    bookingStatus: booking.status === "upcoming" ? "confirmed" : booking.status,
+    cancellationEligible: booking.dateKey && booking.startMinute !== undefined
+      ? isBookingCancellationEligible(booking)
+      : undefined,
+    paymentStatus: booking.paymentStatus,
+    paymentMethod: booking.paymentMethod,
+  };
+}
+
 export function BookingsPage() {
   const router = useRouter();
-  const { selectedArenaId, selectArena: selectArenaContext, balance, bookings, createBooking, notify } = useNexus();
+  const { selectedArenaId, selectArena: selectArenaContext, balance, bookings, createBooking, cancelBooking, notify } = useNexus();
   const [selectedGameId, setSelectedGameId] = useState("valorant");
   const [selectedDate, setSelectedDate] = useState(() => getLocalDateKey(new Date()));
   const [requestedStartMinute, setRequestedStartMinute] = useState(20 * 60);
@@ -69,7 +106,7 @@ export function BookingsPage() {
   const [requestedStationIds, setRequestedStationIds] = useState(["vertex-pc-01"]);
   const [bookingNotice, setBookingNotice] = useState("");
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date());
-  const [localReservationBlocks, setLocalReservationBlocks] = useState<Record<string, AvailabilityBlock[]>>({});
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
@@ -96,6 +133,22 @@ export function BookingsPage() {
   const arena = compatibleArenas.find((item) => item.id === selectedArenaId) ?? compatibleArenas[0] ?? arenas[0];
   const arenaConfig = getBookingArenaConfig(arena.id);
   const settings = arenaConfig.settings;
+  const localReservationBlocks = useMemo(() => {
+    const blocks: Record<string, AvailabilityBlock[]> = {};
+    for (const booking of bookings) {
+      if (booking.status !== "upcoming" || !booking.dateKey || booking.startMinute === undefined) continue;
+      const duration = booking.durationMinutes ?? Math.round(booking.duration * 60);
+      for (const stationId of booking.stationIds ?? []) {
+        blocks[stationId] = [...(blocks[stationId] ?? []), {
+          startMinute: booking.startMinute,
+          endMinute: booking.startMinute + duration,
+          dateKey: booking.dateKey,
+          kind: "booking",
+        }];
+      }
+    }
+    return blocks;
+  }, [bookings]);
   const stations = useMemo(() => arenaConfig.stations.map((station) => ({
     ...station,
     blocks: [...station.blocks, ...(localReservationBlocks[station.id] ?? [])],
@@ -174,24 +227,14 @@ export function BookingsPage() {
   const total = Math.round(price.totalPaise / 100);
   const upcoming = bookings.filter((booking) => booking.status === "upcoming");
   const past = bookings.filter((booking) => booking.status === "completed");
+  const cancelled = bookings.filter((booking) => booking.status === "cancelled");
+  const selectedTicketBooking = bookings.find((booking) => booking.id === selectedTicketId);
 
   const confirmationDetails = useMemo<BookingPassDetails | undefined>(() => {
     if (!confirmedBooking) return undefined;
-    return {
-      reference: confirmedBooking.id,
-      arenaName: confirmedBooking.arenaName,
-      neighborhood: confirmedBooking.neighborhood,
-      station: confirmedBooking.station,
-      platform: confirmedBooking.category,
-      date: confirmedBooking.date,
-      startTime: confirmedBooking.time,
-      duration: confirmedBooking.duration,
-      total: confirmedBooking.total,
-      paymentStatus: confirmedBooking.paymentStatus,
-      paymentMethod: confirmedBooking.paymentMethod,
-      checkInQr: confirmedBooking.checkInQr,
-    };
-  }, [confirmedBooking]);
+    const current = bookings.find((booking) => booking.id === confirmedBooking.id) ?? confirmedBooking;
+    return toBookingTicketDetails(current);
+  }, [bookings, confirmedBooking]);
 
   function selectGame(gameId: string) {
     const game = bookingGames.find((item) => item.id === gameId) ?? bookingGames[0];
@@ -293,27 +336,17 @@ export function BookingsPage() {
           arenaName: arena.name,
           neighborhood: arena.neighborhood,
           category: arena.category,
+          gameId: selectedGame.id,
           date: formatDateLabel(selectedDate),
+          dateKey: selectedDate,
           time: formatTime(selectedStartMinute),
+          startMinute: selectedStartMinute,
           duration: durationMinutes / 60,
+          durationMinutes,
           station: selectedStations.map((station) => station.name).join(" + "),
+          stationIds: selectedStations.map((station) => station.id),
           total,
         }, useWallet);
-        setLocalReservationBlocks((current) => {
-          const next = { ...current };
-          for (const station of selectedStations) {
-            next[station.id] = [
-              ...(current[station.id] ?? []),
-              {
-                startMinute: selectedStartMinute,
-                endMinute: selectedStartMinute + durationMinutes,
-                dateKey: selectedDate,
-                kind: "booking",
-              },
-            ];
-          }
-          return next;
-        });
         setConfirmedBooking(booking);
         setConfirmationStatus("confirmed");
       } catch {
@@ -352,7 +385,7 @@ export function BookingsPage() {
 
         <TabsContent value="book" className="mt-0">
           {compatibleArenas.length ? (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
               <GameSelector games={bookingGames} selectedGameId={selectedGame.id} onSelect={(game) => selectGame(game.id)} />
               <ArenaSelector arenas={compatibleArenas} selectedArenaId={arena.id} onSelect={(item) => selectArena(item.id)} />
 
@@ -437,7 +470,14 @@ export function BookingsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="history" className="mt-0"><BookingHistory upcoming={upcoming} past={past} /></TabsContent>
+        <TabsContent value="history" className="mt-0">
+          <BookingHistory
+            upcoming={upcoming}
+            past={past}
+            cancelled={cancelled}
+            onViewTicket={(booking) => setSelectedTicketId(booking.id)}
+          />
+        </TabsContent>
       </Tabs>
 
       <Dialog open={checkoutOpen} onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
@@ -480,6 +520,25 @@ export function BookingsPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={Boolean(selectedTicketBooking)} onOpenChange={(open) => { if (!open) setSelectedTicketId(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-20px)] w-[calc(100vw-20px)] max-w-[760px] overflow-y-auto rounded-[26px] border border-[#355760] bg-[#183B45] p-3.5 text-[#F5F1E9] shadow-[0_28px_100px_rgba(5,22,27,.65)] sm:max-w-[760px] sm:p-5">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Your Gaming Ticket</DialogTitle>
+            <DialogDescription>Booking details and check-in information.</DialogDescription>
+          </DialogHeader>
+          {selectedTicketBooking ? (
+            <GamingBookingTicket
+              details={toBookingTicketDetails(selectedTicketBooking)}
+              onBack={() => setSelectedTicketId(null)}
+              onMyBookings={() => { setSelectedTicketId(null); setBookingTab("history"); }}
+              onContactArena={() => notify("Arena contact details aren't available in this frontend demo yet.")}
+              onSupport={() => notify("Booking support isn't connected in this frontend demo. Keep your booking ID handy.")}
+              onCancel={() => cancelBooking(selectedTicketBooking.id)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <BookingConfirmationDialog
         open={confirmationOpen}
         onOpenChange={setConfirmationOpen}
@@ -489,26 +548,36 @@ export function BookingsPage() {
         onViewBooking={() => { setBookingTab("history"); setConfirmationOpen(false); }}
         onMarketplace={() => { setConfirmationOpen(false); router.push("/explore"); }}
         onRetry={() => { setConfirmationOpen(false); setConfirmationStatus("idle"); openCheckout(); }}
+        onContactArena={() => notify("Arena contact details aren't available in this frontend demo yet.")}
+        onSupport={() => notify("Booking support isn't connected in this frontend demo. Keep your booking ID handy.")}
+        onCancelBooking={(reference) => cancelBooking(reference)}
       />
     </div>
   );
 }
 
-function BookingHistory({ upcoming, past }: { upcoming: Booking[]; past: Booking[] }) {
+function BookingHistory({ upcoming, past, cancelled, onViewTicket }: {
+  upcoming: Booking[];
+  past: Booking[];
+  cancelled: Booking[];
+  onViewTicket: (booking: Booking) => void;
+}) {
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-      <BookingList title="Upcoming sessions" bookings={upcoming} icon={<CalendarDays size={17} className="text-primary" />} emptyTitle="No upcoming sessions" emptyText="Find an arena and book your next game night." />
-      <BookingList title="Past sessions" bookings={past} icon={<CheckCircle2 size={17} className="text-primary" />} emptyTitle="No past sessions yet" emptyText="Your completed bookings will show up here." />
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+      <BookingList title="Upcoming sessions" bookings={upcoming} icon={<CalendarDays size={17} className="text-primary" />} emptyTitle="No upcoming sessions" emptyText="Find an arena and book your next game night." onViewTicket={onViewTicket} />
+      <BookingList title="Past sessions" bookings={past} icon={<CheckCircle2 size={17} className="text-primary" />} emptyTitle="No past sessions yet" emptyText="Your completed bookings will show up here." onViewTicket={onViewTicket} />
+      <BookingList title="Cancelled" bookings={cancelled} icon={<TicketCheck size={17} className="text-primary" />} emptyTitle="No cancelled sessions" emptyText="Reservations you cancel will be listed here." onViewTicket={onViewTicket} />
     </div>
   );
 }
 
-function BookingList({ title, bookings: items, icon, emptyTitle, emptyText }: {
+function BookingList({ title, bookings: items, icon, emptyTitle, emptyText, onViewTicket }: {
   title: string;
   bookings: Booking[];
   icon: React.ReactNode;
   emptyTitle: string;
   emptyText: string;
+  onViewTicket: (booking: Booking) => void;
 }) {
   const router = useRouter();
   return (
@@ -516,19 +585,24 @@ function BookingList({ title, bookings: items, icon, emptyTitle, emptyText }: {
       <div className="mb-3 flex items-center gap-2">{icon}<h2 className="font-heading text-lg font-semibold">{title}</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{items.length}</span></div>
       <div className="space-y-3">
         {items.length ? items.map((booking) => (
-          <Card key={booking.id} className="flex flex-row gap-3 rounded-2xl border-border bg-card p-3 ring-0 sm:gap-4 sm:p-4">
-            <ArenaImage src={arenas.find((item) => item.id === booking.arenaId)?.image ?? arenas[0].image} alt={booking.arenaName} className="h-[94px] w-[110px] shrink-0 rounded-xl sm:h-[110px] sm:w-[145px]" />
-            <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-              <div>
-                <p className="truncate font-heading text-sm font-semibold sm:text-base">{booking.arenaName}</p>
-                <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs"><MapPin size={12} /> {booking.neighborhood}</p>
-                <p className="mt-2 text-[11px] font-medium text-foreground/80">{booking.date} · {booking.time} · {formatDuration(Math.round(booking.duration * 60))}</p>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[11px] text-muted-foreground">{booking.station}</span>
-                <span className="shrink-0 font-heading text-sm font-bold text-primary">{formatINR(booking.total)}</span>
+          <Card key={booking.id} className="rounded-2xl border-border bg-card p-3 ring-0 sm:p-4">
+            <div className="flex min-w-0 gap-3 sm:gap-4">
+              <ArenaImage src={arenas.find((item) => item.id === booking.arenaId)?.image ?? arenas[0].image} alt={booking.arenaName} className="h-[94px] w-[110px] shrink-0 rounded-xl sm:h-[110px] sm:w-[145px]" />
+              <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+                <div>
+                  <p className="truncate font-heading text-sm font-semibold sm:text-base">{booking.arenaName}</p>
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs"><MapPin size={12} /> {booking.neighborhood}</p>
+                  <p className="mt-2 text-[11px] font-medium text-foreground/80">{booking.date} · {booking.time} · {formatDuration(booking.durationMinutes ?? Math.round(booking.duration * 60))}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] text-muted-foreground">{booking.station}</span>
+                  <span className="shrink-0 font-heading text-sm font-bold text-primary">{formatINR(booking.total)}</span>
+                </div>
               </div>
             </div>
+            <Button type="button" variant="outline" onClick={() => onViewTicket(booking)} className="mt-3 h-10 w-full rounded-xl border-border bg-background/45 text-xs font-semibold hover:bg-muted">
+              View digital ticket <TicketCheck size={14} />
+            </Button>
           </Card>
         )) : (
           <EmptyState title={emptyTitle} description={emptyText} action={<Button onClick={() => router.push("/explore")} className="mt-4 h-10 rounded-xl">Explore arenas</Button>} />

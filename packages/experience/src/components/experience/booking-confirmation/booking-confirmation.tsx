@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, CalendarCheck2, CircleAlert, Clock3, Gamepad2, RotateCcw } from "lucide-react";
+import { CircleAlert, Clock3, Gamepad2, RotateCcw } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
 import { scheduleBookingConfirmationHaptic, triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
 import { useExperienceStore } from "@nexus/experience/lib/experience-store";
-import { BookingPass } from "./booking-pass";
+import { GamingBookingTicket } from "./gaming-booking-ticket";
 import { AnimatedBrandMark } from "./animated-brand-mark";
 import type { BookingConfirmationState, BookingPassDetails } from "./types";
 
@@ -20,11 +20,14 @@ type Props = {
   onViewBooking?: () => void;
   onMarketplace?: () => void;
   onRetry?: () => void;
+  onContactArena?: () => void;
+  onSupport?: () => void;
+  onCancelBooking?: (reference: string) => boolean;
 };
 
 const successTimeline: Array<[number, number]> = [[1, 150], [2, 650], [3, 1000], [4, 1500], [5, 2200]];
 
-export function BookingConfirmationDialog({ open, onOpenChange, status, details, replayKey, onViewBooking, onMarketplace, onRetry }: Props) {
+export function BookingConfirmationDialog({ open, onOpenChange, status, details, replayKey, onViewBooking, onMarketplace, onRetry, onContactArena, onSupport, onCancelBooking }: Props) {
   const intensity = useExperienceStore((state) => state.animationIntensity);
   const decorative = useExperienceStore((state) => state.decorativeAnimationsEnabled);
   const prefersReducedMotion = useReducedMotion();
@@ -100,12 +103,16 @@ export function BookingConfirmationDialog({ open, onOpenChange, status, details,
           </AnimatePresence>
 
           {isConfirmed && details && stage >= 4 ? (
-            <motion.div initial={motionOff ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionOff ? 0.12 : 0.34, ease: "easeOut" }} className="mt-5">
-              <BookingPass details={details} />
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button type="button" onClick={onViewBooking} className="h-11 rounded-xl bg-[#BD7955] font-bold text-[#14272F] hover:bg-[#D39B79] focus-visible:ring-[#D39B79]">View booking <CalendarCheck2 size={15} /></Button>
-                <Button type="button" variant="outline" onClick={onMarketplace} className="h-11 rounded-xl border-[#52737A] bg-transparent text-[#F5F1E9] hover:bg-[#25424B]">Find an arena <ArrowRight size={15} /></Button>
-              </div>
+            <motion.div key={`${String(replayKey)}-ticket`} initial={motionOff ? false : { opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionOff ? 0.12 : 0.42, ease: [0.22, 1, 0.36, 1] }} className="mt-5">
+              <GamingBookingTicket
+                details={details}
+                onBack={() => onOpenChange(false)}
+                onMyBookings={onViewBooking}
+                onMarketplace={onMarketplace}
+                onContactArena={onContactArena}
+                onSupport={onSupport}
+                onCancel={onCancelBooking ? () => onCancelBooking(details.reference) : undefined}
+              />
             </motion.div>
           ) : null}
 

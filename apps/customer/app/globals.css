@@ -67,3 +67,23 @@ html[data-customer-motion="off"] .nexus-app button:active {
   }
   .nexus-success-spark { display: none; }
 }
+
+@media print {
+  html, body { background: #183B45 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body * { visibility: hidden !important; }
+  .gaming-ticket-print, .gaming-ticket-print * { visibility: visible !important; }
+  [data-slot="dialog-content"] {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 780px !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .gaming-ticket-print { width: 100% !important; max-width: 760px !important; margin: 0 auto !important; }
+  .gaming-ticket-action { display: none !important; }
+}

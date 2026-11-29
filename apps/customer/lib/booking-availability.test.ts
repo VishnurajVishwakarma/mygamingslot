@@ -9,6 +9,7 @@ import {
   type BookableStation,
   type StartAvailabilityQuery,
 } from "./booking-availability";
+import { isBookingCancellationEligible } from "./booking-policies";
 
 const settings: ArenaAvailabilitySettings = {
   openMinute: 12 * 60,
@@ -103,5 +104,12 @@ describe("booking interval availability", () => {
       discountPaise: 2250,
       totalPaise: 20250,
     });
+  });
+
+  it("allows cancellation until the two-hour cutoff and denies past sessions", () => {
+    const now = new Date(2035, 2, 12, 14, 0);
+    expect(isBookingCancellationEligible({ status: "upcoming", dateKey: "2035-03-12", startMinute: 16 * 60 }, now)).toBe(true);
+    expect(isBookingCancellationEligible({ status: "upcoming", dateKey: "2035-03-12", startMinute: 15 * 60 + 59 }, now)).toBe(false);
+    expect(isBookingCancellationEligible({ status: "completed", dateKey: "2035-03-12", startMinute: 17 * 60 }, now)).toBe(false);
   });
 });
