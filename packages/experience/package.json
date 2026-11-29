@@ -12,6 +12,7 @@
     "@foleyjs/core": "2.9.0",
     "@nexus/ui": "workspace:*",
     "lucide-react": "^1.82.0",
+    "motion": "^14.14.0",
     "uisfx": "0.4.0",
     "zustand": "^5.1.0"
   },
