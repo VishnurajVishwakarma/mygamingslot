@@ -9,11 +9,15 @@ import { Input } from "@nexus/ui/components/ui/input";
 import { ArenaCard, EmptyState, PageIntro, arenas } from "@/components/nexus/nexus-ui";
 import { categories } from "@/lib/nexus-data";
 import { useNexus } from "@/components/nexus/nexus-provider";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
+import { motionDuration } from "@nexus/experience/lib/customer-motion";
+import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 
 export function ExplorePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { city, selectArena } = useNexus();
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   const [query, setQuery] = useState(() => searchParams.get("search") ?? "");
   const initialCategory = searchParams.get("category") ?? "";
   const [category, setCategory] = useState(() => categories.some((item) => item.name === initialCategory) ? initialCategory : "");
@@ -33,6 +37,7 @@ export function ExplorePage() {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    triggerCustomerFeedback("select");
     router.replace("/explore" + (query.trim() ? "?search=" + encodeURIComponent(query.trim()) : ""), { scroll: false });
   }
 
@@ -59,6 +64,7 @@ export function ExplorePage() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => triggerCustomerFeedback("search-open")}
           aria-label="Search arenas"
           placeholder="Search arenas, neighbourhoods or game types"
           className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
@@ -73,7 +79,7 @@ export function ExplorePage() {
         <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
-            onClick={() => setCategory("")}
+            onClick={() => { if (category) triggerCustomerFeedback("filter-remove"); else triggerCustomerFeedback("filter-select"); setCategory(""); }}
             aria-pressed={!category}
             className={"h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition " + (!category ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
           >All arenas</button>
@@ -81,7 +87,7 @@ export function ExplorePage() {
             <button
               key={item.name}
               type="button"
-              onClick={() => setCategory(category === item.name ? "" : item.name)}
+              onClick={() => { const removing = category === item.name; triggerCustomerFeedback(removing ? "filter-remove" : "filter-select"); setCategory(removing ? "" : item.name); }}
               aria-pressed={category === item.name}
               className={"h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition " + (category === item.name ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
             >{item.name}</button>
@@ -92,7 +98,7 @@ export function ExplorePage() {
           type="button"
           variant={availableOnly ? "default" : "outline"}
           aria-pressed={availableOnly}
-          onClick={() => setAvailableOnly((current) => !current)}
+          onClick={() => { triggerCustomerFeedback(availableOnly ? "filter-remove" : "filter-select"); setAvailableOnly((current) => !current); }}
           className={"h-10 rounded-xl px-3.5 " + (!availableOnly ? "border-border bg-card text-foreground hover:bg-muted" : "")}
         >
           {availableOnly ? <Check size={15} /> : <SlidersHorizontal size={15} />} Available now
@@ -101,7 +107,7 @@ export function ExplorePage() {
           type="button"
           variant="outline"
           aria-pressed={sortByRating}
-          onClick={() => setSortByRating((current) => !current)}
+          onClick={() => { triggerCustomerFeedback(sortByRating ? "filter-remove" : "filter-select"); setSortByRating((current) => !current); }}
           className={"h-10 rounded-xl border-border bg-card px-3.5 text-foreground hover:bg-muted " + (sortByRating ? "border-primary/40 text-primary" : "")}
         >
           <ArrowDownUp size={15} /> Top rated
@@ -113,7 +119,7 @@ export function ExplorePage() {
           {category || "Arenas near you"} <span className="ml-1 text-sm font-medium text-muted-foreground">({filteredArenas.length})</span>
         </h2>
         {query || category || availableOnly ? (
-          <button type="button" onClick={() => { setQuery(""); setCategory(""); setAvailableOnly(false); }} className="h-10 px-2 text-xs font-semibold text-muted-foreground hover:text-primary">
+          <button type="button" onClick={() => { triggerCustomerFeedback("filter-remove"); setQuery(""); setCategory(""); setAvailableOnly(false); }} className="h-10 px-2 text-xs font-semibold text-muted-foreground hover:text-primary">
             Clear filters
           </button>
         ) : null}
@@ -127,7 +133,7 @@ export function ExplorePage() {
               key={arena.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: index * 0.035 }}
+              transition={{ duration: motionDuration(0.22, motionIntensity), delay: motionIntensity === "full" ? index * 0.035 : 0 }}
             >
               <ArenaCard arena={arena} onBook={bookArena} />
             </motion.div>

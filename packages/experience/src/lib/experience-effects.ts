@@ -11,6 +11,11 @@ const cueTone: Record<InteractionCue, { frequency: number; duration: number; vib
 
 export function playInteractionCue(cue: InteractionCue = "tap", surface: ExperienceSurface = "consumer") {
   if (typeof window === "undefined") return;
+  if (surface === "consumer") {
+    const customerEvent = cue === "confirm" ? "booking-success" : cue;
+    void import("@nexus/experience/lib/customer-feedback").then(({ triggerCustomerFeedback }) => triggerCustomerFeedback(customerEvent));
+    return;
+  }
   const { soundEnabled, hapticsEnabled } = useExperienceStore.getState();
   const tone = cueTone[cue];
 

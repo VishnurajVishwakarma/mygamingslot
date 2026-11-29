@@ -82,7 +82,7 @@ export function CommandPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.75fr)]">
         <div className="min-w-0">
           <div className="mb-2 flex items-center justify-between"><SectionTitle title="Gaming floor" detail={`${filteredStations.length} stations · grouped by play zone`} /><span className="font-mono text-[9px] text-studio-muted">MUM-01</span></div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="studio-command-station-grid grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 lg:grid-cols-4">
             {filteredStations.map((station) => {
               const active = station.status === "active";
               const paused = station.status === "paused";

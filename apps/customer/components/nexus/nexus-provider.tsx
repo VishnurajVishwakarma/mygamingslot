@@ -47,7 +47,7 @@ type NexusContextValue = {
   transactions: WalletTransaction[];
   topUp: (amount: number) => void;
   bookings: Booking[];
-  createBooking: (booking: NewBooking, useWallet: boolean) => void;
+  createBooking: (booking: NewBooking, useWallet: boolean) => Booking;
   selectedArenaId: string;
   selectArena: (id: string) => void;
   notice: string;
@@ -156,10 +156,8 @@ export function NexusProvider({ children }: { children: ReactNode }) {
   }, [notify]);
 
   const createBooking = useCallback((booking: NewBooking, useWallet: boolean) => {
-    setBookings((current) => [
-      { ...booking, id: "NXS-" + String(Date.now()).slice(-5), status: "upcoming" },
-      ...current,
-    ]);
+    const confirmedBooking: Booking = { ...booking, id: "NXS-" + String(Date.now()).slice(-5), status: "upcoming" };
+    setBookings((current) => [confirmedBooking, ...current]);
     if (useWallet) {
       setBalance((current) => current - booking.total);
       setTransactions((current) => [
@@ -175,6 +173,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       ]);
     }
     notify("Booking confirmed. Your arena is ready.");
+    return confirmedBooking;
   }, [notify]);
 
   const value = useMemo(

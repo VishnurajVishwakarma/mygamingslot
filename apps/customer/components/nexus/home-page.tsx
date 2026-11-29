@@ -16,15 +16,20 @@ import { Input } from "@nexus/ui/components/ui/input";
 import { ArenaCard, ArenaImage, CategoryTile, SectionHeading, arenas } from "@/components/nexus/nexus-ui";
 import { gameLibrary, categories } from "@/lib/nexus-data";
 import { useNexus } from "@/components/nexus/nexus-provider";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
+import { motionDuration } from "@nexus/experience/lib/customer-motion";
+import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 
 export function HomePage() {
   const router = useRouter();
   const { selectArena, city } = useNexus();
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   const [query, setQuery] = useState("");
   const popular = useMemo(() => arenas.filter((arena) => arena.featured), []);
 
   function searchArenas(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    triggerCustomerFeedback("select");
     router.push("/explore" + (query.trim() ? "?search=" + encodeURIComponent(query.trim()) : ""));
   }
 
@@ -39,7 +44,7 @@ export function HomePage() {
         <motion.div
           initial={{ opacity: 0, scale: 0.99 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
+          transition={{ duration: motionDuration(0.4, motionIntensity), ease: "easeOut" }}
         >
           <div className="group relative">
             <ArenaImage
@@ -60,7 +65,7 @@ export function HomePage() {
             Your favourite games. Premium setups. Endless possibilities.
           </p>
           <Button
-            onClick={() => router.push("/explore")}
+            onClick={() => { triggerCustomerFeedback("tap"); router.push("/explore"); }}
             className="mt-[10px] h-10 w-full rounded-xl text-sm font-bold sm:mt-5 sm:h-12 sm:text-base"
           >
             Explore gaming arenas <ArrowRight size={17} />
@@ -87,6 +92,7 @@ export function HomePage() {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => triggerCustomerFeedback("search-open")}
             aria-label="Search arenas in your city"
             placeholder="Search by arena, area or game"
             className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
@@ -110,8 +116,8 @@ export function HomePage() {
               key={game.title}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.06, duration: 0.25 }}
-              className="group relative h-44 w-[min(68vw,260px)] shrink-0 snap-start overflow-hidden rounded-[18px] border border-white/10 bg-card md:w-auto"
+              transition={{ delay: motionIntensity === "full" ? index * 0.06 : 0, duration: motionDuration(0.25, motionIntensity) }}
+              className="nexus-motion-reducible group relative h-44 w-[min(68vw,260px)] shrink-0 snap-start overflow-hidden rounded-[18px] border border-white/10 bg-card md:w-auto"
             >
               <ArenaImage src={game.image} alt={game.title + " game artwork"} overlay className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-x-0 bottom-0 p-4">

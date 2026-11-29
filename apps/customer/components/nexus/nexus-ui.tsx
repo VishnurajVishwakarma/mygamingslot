@@ -17,7 +17,9 @@ import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
 import { arenas, type Arena, type ArenaCategory, formatINR } from "@/lib/nexus-data";
 import { useNexus } from "@/components/nexus/nexus-provider";
-import { playInteractionCue } from "@nexus/experience/lib/experience-effects";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
+import { customerMotionPresets, motionDuration } from "@nexus/experience/lib/customer-motion";
+import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 
 export function PageIntro({
   eyebrow,
@@ -30,11 +32,12 @@ export function PageIntro({
   description?: string;
   action?: React.ReactNode;
 }) {
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
+      transition={{ duration: motionDuration(0.3, motionIntensity), ease: "easeOut" }}
       className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between"
     >
       <div>
@@ -119,18 +122,20 @@ export function CategoryTile({
   description?: string;
   onClick: () => void;
 }) {
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   return (
-    <button
+    <motion.button
       type="button"
-      onClick={() => { onClick(); playInteractionCue("select"); }}
-      className="group flex min-h-[58px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-transparent bg-card px-1.5 py-1 text-center transition active:scale-[.98] hover:border-primary/35 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-[92px] sm:gap-2.5 sm:py-3"
+      whileTap={motionIntensity === "off" ? undefined : customerMotionPresets.press}
+      onClick={() => { onClick(); triggerCustomerFeedback("select"); }}
+      className="nexus-motion-reducible group flex min-h-[58px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-transparent bg-card px-1.5 py-1 text-center transition active:scale-[.98] hover:border-primary/35 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-[92px] sm:gap-2.5 sm:py-3"
       aria-label={"Explore " + name + " arenas"}
     >
       <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-9 sm:rounded-xl">
         <CategoryIcon name={name} size={16} />
       </span>
       <span className="text-[10px] font-semibold leading-3 text-foreground sm:text-sm sm:leading-normal">{description || name}</span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -144,10 +149,12 @@ export function ArenaCard({
   onBook: (arena: Arena) => void;
 }) {
   const { favorites, toggleFavorite } = useNexus();
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   const isFavorite = favorites.includes(arena.id);
 
   return (
     <Card
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") triggerCustomerFeedback("hover"); }}
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const rect = event.currentTarget.getBoundingClientRect();
@@ -158,22 +165,23 @@ export function ArenaCard({
         event.currentTarget.style.removeProperty("--pointer-x");
         event.currentTarget.style.removeProperty("--pointer-y");
       }}
-      className="nexus-cursor-glow group relative rounded-[20px] border border-border/70 bg-card py-0 ring-0 transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_rgba(189,121,85,0.24)]"
+      className="nexus-motion-reducible nexus-cursor-glow group relative rounded-[20px] border border-border/70 bg-card py-0 ring-0 transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_rgba(189,121,85,0.24)]"
     >
       <div className="relative">
         <ArenaImage src={arena.image} alt={arena.name + " gaming arena"} overlay className={compact ? "aspect-[1.6]" : "aspect-[1.56]"} />
         <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md sm:text-xs">
           {arena.category}
         </span>
-        <button
+        <motion.button
           type="button"
-          onClick={() => { toggleFavorite(arena.id); playInteractionCue("select"); }}
+          whileTap={motionIntensity === "off" ? undefined : customerMotionPresets.favorite}
+          onClick={() => { toggleFavorite(arena.id); triggerCustomerFeedback(isFavorite ? "favorite-remove" : "favorite-add"); }}
           aria-label={isFavorite ? "Remove " + arena.name + " from favourites" : "Save " + arena.name + " to favourites"}
           aria-pressed={isFavorite}
           className={"absolute right-3 top-3 grid size-10 place-items-center rounded-full border border-white/10 backdrop-blur-md transition " + (isFavorite ? "bg-primary text-primary-foreground" : "bg-black/45 text-white hover:bg-black/70")}
         >
           <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />
-        </button>
+        </motion.button>
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4">
           <div className="flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
             <MapPin size={13} className="text-primary" /> {arena.distance}
@@ -202,7 +210,7 @@ export function ArenaCard({
           </span>
           <Button
             type="button"
-            onClick={() => onBook(arena)}
+            onClick={() => { triggerCustomerFeedback("tap"); onBook(arena); }}
             className="h-9 rounded-xl px-3.5 text-xs font-bold sm:text-sm"
           >
             Book now <ArrowRight size={15} />

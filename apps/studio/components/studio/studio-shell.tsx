@@ -108,7 +108,7 @@ function Sidebar({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?
       </div>
       <Separator className="bg-studio-border/80" />
       {mobile ? <div className="space-y-2 border-b border-studio-border/80 p-3"><p className="px-1 text-[9px] font-bold uppercase tracking-[0.16em] text-studio-muted">Workspace context</p><WorkspaceSelectors mobile /></div> : null}
-      <ScrollArea className="h-[calc(100dvh-186px)] px-3 py-3">
+      <ScrollArea className="studio-sidebar-scroll h-[calc(100dvh-186px)]">
         <nav aria-label="Studio modules" className="space-y-4">
           {groups.map(({ group, items }) => <NavigationGroup key={group} group={group} items={items} pathname={pathname} collapsed={collapsed && !mobile} closeMobile={onNavigate} />)}
         </nav>

@@ -11,6 +11,7 @@ import { ArenaImage, EmptyState, SectionHeading, arenas } from "@/components/nex
 import { useNexus } from "@/components/nexus/nexus-provider";
 import { ExperiencePreferences } from "@nexus/experience/components/experience/experience-preferences";
 import { formatINR } from "@/lib/nexus-data";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
 
 const favoriteGames = [
   { name: "Valorant", genre: "Tactical shooter", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=700&q=80" },
@@ -34,6 +35,7 @@ export function ProfilePage() {
     if (!next) return;
     setName(next);
     setIsEditing(false);
+    triggerCustomerFeedback("profile-success");
     notify("Your profile has been updated.");
   }
 
@@ -56,10 +58,10 @@ export function ProfilePage() {
               <div className="flex w-full gap-2 sm:w-auto">
                 <Input aria-label="Gamer name" value={draftName} onChange={(event) => setDraftName(event.target.value)} className="h-10 min-w-0 border-border bg-background sm:w-48" />
                 <Button type="button" onClick={saveProfile} className="h-10 rounded-xl"><Check size={15} /> Save</Button>
-                <Button type="button" variant="outline" onClick={() => { setDraftName(name); setIsEditing(false); }} className="h-10 rounded-xl border-border bg-background text-foreground hover:bg-muted">Cancel</Button>
+                <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("close"); setDraftName(name); setIsEditing(false); }} className="h-10 rounded-xl border-border bg-background text-foreground hover:bg-muted">Cancel</Button>
               </div>
             ) : (
-              <Button type="button" variant="outline" onClick={() => setIsEditing(true)} className="h-10 shrink-0 rounded-xl border-border bg-background/70 text-foreground hover:bg-muted">
+              <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("open"); setIsEditing(true); }} className="h-10 shrink-0 rounded-xl border-border bg-background/70 text-foreground hover:bg-muted">
                 <Edit3 size={15} /> Edit profile
               </Button>
             )}
@@ -101,8 +103,8 @@ export function ProfilePage() {
                       <p className="mt-1.5 text-xs font-semibold text-primary">{formatINR(arena.price)}<span className="font-normal text-muted-foreground"> / hr</span></p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <button type="button" onClick={() => toggleFavorite(arena.id)} aria-label={"Remove " + arena.name + " from saved arenas"} className="grid size-9 place-items-center rounded-xl text-primary hover:bg-primary/10"><Heart size={16} fill="currentColor" /></button>
-                      <button type="button" onClick={() => { selectArena(arena.id); router.push("/bookings"); }} className="grid size-9 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-primary" aria-label={"Book " + arena.name}><ChevronRight size={17} /></button>
+                      <button type="button" onClick={() => { toggleFavorite(arena.id); triggerCustomerFeedback("favorite-remove"); }} aria-label={"Remove " + arena.name + " from saved arenas"} className="grid size-9 place-items-center rounded-xl text-primary hover:bg-primary/10"><Heart size={16} fill="currentColor" /></button>
+                      <button type="button" onClick={() => { selectArena(arena.id); triggerCustomerFeedback("navigation"); router.push("/bookings"); }} className="grid size-9 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-primary" aria-label={"Book " + arena.name}><ChevronRight size={17} /></button>
                     </div>
                   </Card>
                 ))}
@@ -137,7 +139,7 @@ export function ProfilePage() {
             <SectionHeading title="Favourite games" detail="The games you keep coming back to" />
             <div className="grid grid-cols-3 gap-2.5">
               {favoriteGames.map((game) => (
-                <button key={game.name} type="button" onClick={() => router.push("/explore")} className="group min-w-0 overflow-hidden rounded-[16px] border border-border bg-card text-left transition hover:border-primary/35">
+                <button key={game.name} type="button" onClick={() => { triggerCustomerFeedback("navigation"); router.push("/explore"); }} className="group min-w-0 overflow-hidden rounded-[16px] border border-border bg-card text-left transition hover:border-primary/35">
                   <ArenaImage src={game.image} alt={game.name + " artwork"} overlay className="aspect-[0.85]" />
                   <span className="block p-2.5 sm:p-3"><span className="block truncate font-heading text-xs font-semibold sm:text-sm">{game.name}</span><span className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]">{game.genre}</span></span>
                 </button>
@@ -146,7 +148,7 @@ export function ProfilePage() {
           </section>
 
           <section>
-            <SectionHeading title="Achievements" detail="Every session gets you closer" onClick={() => notify("You’ve unlocked 8 achievements so far.")} />
+            <SectionHeading title="Achievements" detail="Every session gets you closer" onClick={() => { triggerCustomerFeedback("notification"); notify("You’ve unlocked 8 achievements so far."); }} />
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { icon: Zap, title: "First blood", detail: "First arena booking", active: true },
@@ -165,10 +167,10 @@ export function ProfilePage() {
           <section>
             <SectionHeading title="Account settings" detail="Fine-tune your NEXUS experience" />
             <Card className="divide-y divide-border rounded-[20px] border-border bg-card px-4 ring-0 sm:px-5">
-              <SettingRow icon={<Bell size={16} />} title="Booking reminders" description="Get a heads-up before your session" checked={reminders} onCheckedChange={setReminders} />
-              <SettingRow icon={<Gamepad2 size={16} />} title="Game & arena updates" description="New spots and events near you" checked={news} onCheckedChange={setNews} />
-              <SettingRow icon={<Sun size={16} />} title="Light appearance" description="Use the warm porcelain theme in this browser" checked={theme === "light"} onCheckedChange={(enabled) => setTheme(enabled ? "light" : "dark")} />
-              <button type="button" onClick={() => notify("Your privacy settings are up to date.")} className="flex min-h-[62px] w-full items-center gap-3 text-left">
+              <SettingRow icon={<Bell size={16} />} title="Booking reminders" description="Get a heads-up before your session" checked={reminders} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setReminders(enabled); }} />
+              <SettingRow icon={<Gamepad2 size={16} />} title="Game & arena updates" description="New spots and events near you" checked={news} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setNews(enabled); }} />
+              <SettingRow icon={<Sun size={16} />} title="Light appearance" description="Use the warm porcelain theme in this browser" checked={theme === "light"} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setTheme(enabled ? "light" : "dark"); }} />
+              <button type="button" onClick={() => { triggerCustomerFeedback("notification"); notify("Your privacy settings are up to date."); }} className="flex min-h-[62px] w-full items-center gap-3 text-left">
                 <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck size={16} /></span>
                 <span className="flex-1"><span className="block text-xs font-semibold">Privacy & security</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Your account, your control</span></span>
                 <ChevronRight size={16} className="text-muted-foreground" />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { ArrowDownLeft, ArrowUpRight, BadgePercent, Check, ChevronRight, CircleHelp, Crown, Gamepad2, Gift, History, Plus, ShieldCheck, Sparkles, Ticket } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
@@ -8,7 +9,9 @@ import { Badge } from "@nexus/ui/components/ui/badge";
 import { SectionHeading } from "@/components/nexus/nexus-ui";
 import { useNexus } from "@/components/nexus/nexus-provider";
 import { formatINR } from "@/lib/nexus-data";
-import { playInteractionCue } from "@nexus/experience/lib/experience-effects";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
+import { motionDuration } from "@nexus/experience/lib/customer-motion";
+import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 
 const topUps = [500, 1000, 2000, 5000];
 
@@ -17,13 +20,17 @@ export function WalletPage() {
   const [selectedAmount, setSelectedAmount] = useState(1000);
   const [isAdding, setIsAdding] = useState(false);
   const [claimed, setClaimed] = useState<string[]>([]);
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
+
+  useEffect(() => { triggerCustomerFeedback("wallet-open"); }, []);
 
   function addMoney() {
     if (isAdding) return;
+    triggerCustomerFeedback("tap");
     setIsAdding(true);
     window.setTimeout(() => {
       topUp(selectedAmount);
-      playInteractionCue("confirm");
+      triggerCustomerFeedback("wallet-topup-success");
       setIsAdding(false);
     }, 450);
   }
@@ -32,6 +39,7 @@ export function WalletPage() {
     if (claimed.includes(id)) return;
     setClaimed((current) => [...current, id]);
     topUp(value);
+    triggerCustomerFeedback("coupon-success");
     notify("Voucher redeemed. ₹" + value + " added to your wallet.");
   }
 
@@ -43,7 +51,7 @@ export function WalletPage() {
           <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">NEXUS Wallet</h1>
           <p className="mt-2 text-sm text-muted-foreground">Good games start with a little balance.</p>
         </div>
-        <Button type="button" variant="outline" onClick={() => notify("All wallet payments are protected by NEXUS.")} className="h-10 w-fit rounded-xl border-border bg-card text-foreground hover:bg-muted">
+        <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("notification"); notify("All wallet payments are protected by NEXUS."); }} className="h-10 w-fit rounded-xl border-border bg-card text-foreground hover:bg-muted">
           <CircleHelp size={16} /> Wallet help
         </Button>
       </div>
@@ -61,7 +69,7 @@ export function WalletPage() {
               <Badge variant="outline" className="h-7 border-white/20 bg-[#14272F]/55 px-2.5 text-[10px] font-semibold text-white"><span className="mr-1.5 size-1.5 rounded-full bg-primary" /> Active</Badge>
             </div>
             <p className="mt-7 text-xs font-medium text-white/65">Available balance</p>
-            <p className="mt-1 font-heading text-4xl font-bold tracking-tight text-white sm:text-5xl">{formatINR(balance)}</p>
+            <motion.p key={balance} initial={{ opacity: 0.65, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.3, motionIntensity), ease: "easeOut" }} className="mt-1 font-heading text-4xl font-bold tracking-tight text-white sm:text-5xl">{formatINR(balance)}</motion.p>
             <div className="mt-7 flex items-end justify-between gap-4">
               <div><p className="text-[10px] uppercase tracking-[0.14em] text-white/50">Card holder</p><p className="mt-1 text-sm font-semibold text-white">Aarav Mehta</p></div>
               <div className="text-right"><p className="text-[10px] uppercase tracking-[0.14em] text-white/50">Member since</p><p className="mt-1 text-sm font-semibold text-white">2024</p></div>
@@ -77,7 +85,7 @@ export function WalletPage() {
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2">
               {topUps.map((amount) => (
-                <button key={amount} type="button" aria-pressed={selectedAmount === amount} onClick={() => { setSelectedAmount(amount); playInteractionCue("select"); }} className={"min-h-11 rounded-xl border px-1 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selectedAmount === amount ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
+                <button key={amount} type="button" aria-pressed={selectedAmount === amount} onClick={() => { setSelectedAmount(amount); triggerCustomerFeedback("select"); }} className={"min-h-11 rounded-xl border px-1 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selectedAmount === amount ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
                   ₹{amount >= 1000 ? amount / 1000 + "k" : amount}
                 </button>
               ))}
@@ -92,7 +100,7 @@ export function WalletPage() {
         <section aria-labelledby="transaction-heading">
           <div className="mb-4 flex items-end justify-between">
             <div><h2 id="transaction-heading" className="font-heading text-xl font-semibold">Recent activity</h2><p className="mt-1 text-xs text-muted-foreground">Your wallet, at a glance</p></div>
-            <Button type="button" variant="ghost" onClick={() => notify("You’re viewing your latest activity.")} className="h-9 rounded-xl px-2.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary">View all <ChevronRight size={14} /></Button>
+            <Button type="button" variant="ghost" onClick={() => { triggerCustomerFeedback("notification"); notify("You’re viewing your latest activity."); }} className="h-9 rounded-xl px-2.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary">View all <ChevronRight size={14} /></Button>
           </div>
           <Card className="rounded-[22px] border-border bg-card p-1 ring-0 sm:p-2">
             {transactions.length ? (

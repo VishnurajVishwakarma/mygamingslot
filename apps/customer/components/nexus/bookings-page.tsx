@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { CalendarDays, Check, CheckCircle2, Clock3, CreditCard, Gamepad2, MapPin, Minus, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
@@ -17,7 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nexus/ui/components/u
 import { ArenaImage, EmptyState, PageIntro } from "@/components/nexus/nexus-ui";
 import { useNexus, type Booking } from "@/components/nexus/nexus-provider";
 import { arenas, formatINR } from "@/lib/nexus-data";
-import { playInteractionCue } from "@nexus/experience/lib/experience-effects";
+import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
+import { customerMotionPresets, motionDuration } from "@nexus/experience/lib/customer-motion";
+import { useExperienceStore } from "@nexus/experience/lib/experience-store";
 
 const times = ["4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM", "9:00 PM", "10:00 PM"];
 const unavailableStations = new Set([3, 6, 11]);
@@ -40,7 +43,16 @@ export function BookingsPage() {
   const [duration, setDuration] = useState(2);
   const [selectedStations, setSelectedStations] = useState([4]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
+  const bookingTimeout = useRef<number | null>(null);
+  const [bookingTab, setBookingTab] = useState("book");
   const [useWallet, setUseWallet] = useState(balance >= arena.price * duration);
+  const motionIntensity = useExperienceStore((state) => state.animationIntensity);
+
+  useEffect(() => () => { if (bookingTimeout.current !== null) window.clearTimeout(bookingTimeout.current); }, []);
 
   const dates = useMemo(() => Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
@@ -64,28 +76,46 @@ export function BookingsPage() {
       return;
     }
     setSelectedStations((current) => isSelected ? current.filter((item) => item !== number) : [...current, number].sort((a, b) => a - b));
-    playInteractionCue("select");
+    triggerCustomerFeedback(isSelected ? "station-remove" : "station-select");
   }
 
   function openCheckout() {
     setUseWallet(balance >= total - savings);
     setCheckoutOpen(true);
+    triggerCustomerFeedback("checkout-open");
   }
 
   function confirmBooking() {
-    createBooking({
-      arenaId: arena.id,
-      arenaName: arena.name,
-      neighborhood: arena.neighborhood,
-      category: arena.category,
-      date: formatDateLabel(selectedDate),
-      time: selectedTime,
-      duration,
-      station: stationName,
-      total: total - savings,
-    }, useWallet);
-    playInteractionCue("confirm");
-    setCheckoutOpen(false);
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setIsSubmitting(true);
+    triggerCustomerFeedback("booking-submit");
+    bookingTimeout.current = window.setTimeout(() => {
+      try {
+        const booking = createBooking({
+          arenaId: arena.id,
+          arenaName: arena.name,
+          neighborhood: arena.neighborhood,
+          category: arena.category,
+          date: formatDateLabel(selectedDate),
+          time: selectedTime,
+          duration,
+          station: stationName,
+          total: total - savings,
+        }, useWallet);
+        setConfirmedBooking(booking);
+        setCheckoutOpen(false);
+        setConfirmationOpen(true);
+        triggerCustomerFeedback("booking-success");
+      } catch {
+        triggerCustomerFeedback("booking-failure");
+        notify("We couldn’t save that booking. Please try again.");
+      } finally {
+        submitLock.current = false;
+        bookingTimeout.current = null;
+        setIsSubmitting(false);
+      }
+    }, 320);
   }
 
   return (
@@ -101,7 +131,7 @@ export function BookingsPage() {
         }
       />
 
-      <Tabs defaultValue="book" className="w-full">
+      <Tabs value={bookingTab} onValueChange={(value) => { setBookingTab(value); triggerCustomerFeedback("select"); }} className="w-full">
         <TabsList className="mb-5 grid h-12 w-full max-w-md grid-cols-2 rounded-2xl border border-border bg-card p-1">
           <TabsTrigger value="book" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground">
             <Gamepad2 size={16} /> Book a station
@@ -131,7 +161,7 @@ export function BookingsPage() {
                       key={item.id}
                       type="button"
                       aria-pressed={item.id === arena.id}
-                      onClick={() => { selectArena(item.id); playInteractionCue("select"); }}
+                      onClick={() => { selectArena(item.id); triggerCustomerFeedback("select"); }}
                       className={"group relative min-w-[196px] flex-1 overflow-hidden rounded-2xl border text-left transition " + (item.id === arena.id ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-white/25")}
                     >
                       <ArenaImage src={item.image} alt={item.name} overlay className="aspect-[2.15]" />
@@ -160,7 +190,7 @@ export function BookingsPage() {
                       type="button"
                       aria-label={(index === 0 ? "Today, " : "") + formatDateLabel(date.key)}
                       aria-pressed={selectedDate === date.key}
-                      onClick={() => { setSelectedDate(date.key); playInteractionCue("select"); }}
+                      onClick={() => { setSelectedDate(date.key); triggerCustomerFeedback("date-select"); }}
                       className={"flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-2xl border text-xs transition sm:min-h-[74px] " + (selectedDate === date.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}
                     >
                       <span className="text-[10px] font-medium">{index === 0 ? "Today" : date.day}</span>
@@ -176,7 +206,7 @@ export function BookingsPage() {
                   {times.map((time) => {
                     const selected = selectedTime === time;
                     return (
-                      <button key={time} type="button" aria-pressed={selected} onClick={() => { setSelectedTime(time); playInteractionCue("select"); }} className={"min-h-11 rounded-xl border px-2 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
+                      <button key={time} type="button" aria-pressed={selected} onClick={() => { setSelectedTime(time); triggerCustomerFeedback("select"); }} className={"min-h-11 rounded-xl border px-2 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
                         {time}
                       </button>
                     );
@@ -240,9 +270,9 @@ export function BookingsPage() {
                   <div className="mt-4 flex items-center justify-between">
                     <div><p className="text-sm font-semibold">Play duration</p><p className="text-xs text-muted-foreground">{formatINR(arena.price)} / station / hour</p></div>
                     <div className="flex items-center gap-2 rounded-xl border border-border bg-background p-1">
-                      <Button type="button" variant="ghost" size="icon" aria-label="Reduce duration" disabled={duration <= 1} onClick={() => setDuration((current) => Math.max(1, current - 1))} className="size-9 rounded-lg text-foreground hover:bg-muted"><Minus size={15} /></Button>
-                      <span className="w-12 text-center text-sm font-bold tabular-nums">{duration} hr{duration > 1 ? "s" : ""}</span>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Add an hour" disabled={duration >= 6} onClick={() => setDuration((current) => Math.min(6, current + 1))} className="size-9 rounded-lg text-foreground hover:bg-muted"><Plus size={15} /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Reduce duration" disabled={duration <= 1} onClick={() => { setDuration((current) => Math.max(1, current - 1)); triggerCustomerFeedback("duration-decrease"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Minus size={15} /></Button>
+                      <motion.span key={duration} initial={{ opacity: 0.55, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.13, motionIntensity) }} className="w-12 text-center text-sm font-bold tabular-nums">{duration} hr{duration > 1 ? "s" : ""}</motion.span>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Add an hour" disabled={duration >= 6} onClick={() => { setDuration((current) => Math.min(6, current + 1)); triggerCustomerFeedback("duration-increase"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Plus size={15} /></Button>
                     </div>
                   </div>
                   <div className="my-4 border-t border-border" />
@@ -270,7 +300,7 @@ export function BookingsPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
+      <Dialog open={checkoutOpen} onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
         <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[24px] border border-border bg-card p-0 sm:max-w-md">
           <div className="p-5 sm:p-6">
             <DialogHeader>
@@ -288,11 +318,11 @@ export function BookingsPage() {
             </div>
             <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment method</p>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={useWallet} onClick={() => setUseWallet(true)} disabled={balance < total - savings} className={"min-h-[70px] rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 " + (useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>
+              <button type="button" aria-pressed={useWallet} onClick={() => { setUseWallet(true); triggerCustomerFeedback("payment-select"); }} disabled={balance < total - savings} className={"min-h-[70px] rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 " + (useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>
                 <span className="flex items-center justify-between text-xs font-semibold">NEXUS Wallet {useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">{formatINR(balance)} available</span>
               </button>
-              <button type="button" aria-pressed={!useWallet} onClick={() => setUseWallet(false)} className={"min-h-[70px] rounded-xl border p-3 text-left transition " + (!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>
+              <button type="button" aria-pressed={!useWallet} onClick={() => { setUseWallet(false); triggerCustomerFeedback("payment-select"); }} className={"min-h-[70px] rounded-xl border p-3 text-left transition " + (!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50")}>
                 <span className="flex items-center justify-between text-xs font-semibold">Pay at arena {!useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">Pay on arrival</span>
               </button>
@@ -303,9 +333,39 @@ export function BookingsPage() {
             </div>
           </div>
           <DialogFooter className="mx-0 mb-0 border-border bg-background/40 p-4 sm:px-6">
-            <Button type="button" variant="outline" onClick={() => setCheckoutOpen(false)} className="h-11 rounded-xl border-border bg-card">Back</Button>
-            <Button type="button" data-interaction-cue="confirm" onClick={confirmBooking} className="h-11 rounded-xl font-bold"><CheckCircle2 size={16} /> Confirm booking</Button>
+            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => { triggerCustomerFeedback("modal-dismiss"); setCheckoutOpen(false); }} className="h-11 rounded-xl border-border bg-card">Back</Button>
+            <Button type="button" disabled={isSubmitting} onClick={confirmBooking} className="h-11 rounded-xl font-bold">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> Reserving…</> : <><CheckCircle2 size={16} /> Confirm booking</>}</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmationOpen} onOpenChange={(open) => { if (!open && confirmationOpen) triggerCustomerFeedback("modal-dismiss"); setConfirmationOpen(open); }}>
+        <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[24px] border border-border bg-card p-0 sm:max-w-md">
+          <div className="relative overflow-hidden px-5 pb-6 pt-8 text-center sm:px-7">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_at_top,rgba(189,121,85,.19),transparent_70%)]" />
+            <motion.div initial={motionIntensity === "off" ? false : { scale: 0.72, opacity: 0 }} animate={customerMotionPresets.success} className="relative mx-auto grid size-[76px] place-items-center rounded-full border border-primary/35 bg-primary/10 text-primary shadow-[0_0_40px_rgba(189,121,85,.18)]">
+              <motion.svg viewBox="0 0 48 48" className="size-10" fill="none" aria-hidden="true">
+                <motion.circle cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="1.7" initial={motionIntensity === "off" ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionDuration(0.62, motionIntensity), ease: "easeOut" }} />
+                <motion.path d="m15 24.5 6 6L34 17.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" initial={motionIntensity === "off" ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionDuration(0.42, motionIntensity), delay: motionIntensity === "full" ? 0.28 : 0, ease: "easeOut" }} />
+              </motion.svg>
+              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-one" />
+              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-two" />
+              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-three" />
+            </motion.div>
+            <p className="relative mt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">You’re all set</p>
+            <DialogHeader className="relative mt-1 space-y-1 text-center">
+              <DialogTitle className="font-heading text-2xl font-bold">Arena locked in.</DialogTitle>
+              <DialogDescription>Your session is confirmed. See you in the game.</DialogDescription>
+            </DialogHeader>
+            {confirmedBooking ? (
+              <div className="relative mt-5 rounded-2xl border border-border bg-background/55 p-4 text-left">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-heading text-sm font-bold">{confirmedBooking.arenaName}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {confirmedBooking.neighborhood}</p></div><span className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">Confirmed</span></div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs"><div><p className="text-[10px] uppercase tracking-wide text-muted-foreground">When</p><p className="mt-1 font-semibold">{confirmedBooking.date} · {confirmedBooking.time}</p></div><div><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Loadout</p><p className="mt-1 truncate font-semibold">{confirmedBooking.station} · {confirmedBooking.duration} hr</p></div></div>
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-muted/55 px-3 py-2.5"><span className="text-[10px] text-muted-foreground">Booking reference</span><span className="font-mono text-xs font-semibold text-foreground">{confirmedBooking.id}</span></div>
+              </div>
+            ) : null}
+            <Button type="button" onClick={() => { setBookingTab("history"); setConfirmationOpen(false); }} className="relative mt-5 h-11 w-full rounded-xl font-bold">View my bookings <CheckCircle2 size={16} /></Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
