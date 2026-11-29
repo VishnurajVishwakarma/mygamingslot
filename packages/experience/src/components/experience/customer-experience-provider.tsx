@@ -8,6 +8,7 @@ export function CustomerExperienceProvider({ children }: { children: ReactNode }
   useEffect(() => {
     const setMotionPreference = () => {
       document.documentElement.dataset.customerMotion = useExperienceStore.getState().animationIntensity;
+      document.documentElement.dataset.customerDecorative = useExperienceStore.getState().decorativeAnimationsEnabled ? "on" : "off";
     };
     const sync = useExperienceStore.subscribe(() => {
       applyCustomerExperiencePreferences();
@@ -27,6 +28,7 @@ export function CustomerExperienceProvider({ children }: { children: ReactNode }
       window.removeEventListener("pointerdown", unlockOnGesture, true);
       window.removeEventListener("keydown", unlockOnGesture, true);
       delete document.documentElement.dataset.customerMotion;
+      delete document.documentElement.dataset.customerDecorative;
     };
   }, []);
 

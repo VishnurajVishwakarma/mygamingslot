@@ -10,7 +10,7 @@ Dark and light appearance are available in both workspaces. Page and selection t
 
 ## Routes
 
-The customer-facing app remains available at `/`, `/explore`, `/bookings`, `/wallet`, `/profile` and `/login`.
+The customer-facing app remains available at `/`, `/explore`, `/bookings`, `/wallet`, `/profile` and `/login`. A browser-only signature confirmation preview is available at `/dev/experience/booking-confirmation` in development; it returns 404 in production.
 
 mygamingslot Studio is an independent Next.js workspace. It serves `/studio` and its modules; the customer app forwards `/studio` requests to it during local development and through `NEXUS_STUDIO_ORIGIN` in deployment:
 
@@ -50,7 +50,7 @@ The root `package.json` runs both apps and their checks. Workspace packages are 
 
 ## Demo interactions
 
-The customer UI includes arena discovery, saved venues, date and time selection, solo or up to four-station squad booking, simulated wallet checkout, top-ups, rewards and profile preferences. The Studio UI includes role previews, organization and outlet switching, live station controls (start, pause, resume, extend and end), station creation, walk-in booking, booking status changes, POS cart and invoice preview, cash/manual UPI/simulated online/split tender, register opening and closeout, customer and staff editing, memberships, paid module configuration, analytics filters, theme selection and account preferences. Search, notifications and confirmation dialogs are available in the workspace shell.
+The customer UI includes arena discovery, saved venues, date and time selection, solo or up to four-station squad booking, simulated wallet checkout, top-ups, rewards and profile preferences. Booking confirmation includes the brand mark morph, optional Web Audio signature and vibration, reduced-motion support, a booking pass and retry states. The confirmation currently follows the browser-only mock booking result; production should wait for a verified server response and payment status before showing success. The Studio UI includes role previews, organization and outlet switching, live station controls (start, pause, resume, extend and end), station creation, walk-in booking, booking status changes, POS cart and invoice preview, cash/manual UPI/simulated online/split tender, register opening and closeout, customer and staff editing, memberships, paid module configuration, analytics filters, theme selection and account preferences. Search, notifications and confirmation dialogs are available in the workspace shell.
 
 The role selector only previews navigation. It is not authentication or authorization. State is held in memory and resets when the page reloads. Manual UPI is recorded as staff-verified mock input. Online and split payments are simulations; no funds move and no real invoice is issued. Marketplace amounts and subscription data are sample values. No free tier or free trial is offered in the mock subscription model.
 

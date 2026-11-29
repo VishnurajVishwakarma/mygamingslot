@@ -13,6 +13,7 @@ export type ExperiencePreferences = {
   notificationSoundsEnabled: boolean;
   bookingSoundsEnabled: boolean;
   hapticsEnabled: boolean;
+  decorativeAnimationsEnabled: boolean;
   animationIntensity: CustomerMotionIntensity;
   controllerNavigation: boolean;
   setSoundEnabled: (enabled: boolean) => void;
@@ -23,6 +24,7 @@ export type ExperiencePreferences = {
   setNotificationSoundsEnabled: (enabled: boolean) => void;
   setBookingSoundsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
+  setDecorativeAnimationsEnabled: (enabled: boolean) => void;
   setAnimationIntensity: (intensity: CustomerMotionIntensity) => void;
   setControllerNavigation: (enabled: boolean) => void;
   resetCustomerPreferences: () => void;
@@ -37,6 +39,7 @@ export const defaultCustomerPreferences = {
   notificationSoundsEnabled: true,
   bookingSoundsEnabled: true,
   hapticsEnabled: false,
+  decorativeAnimationsEnabled: true,
   animationIntensity: "full" as CustomerMotionIntensity,
 };
 
@@ -59,6 +62,7 @@ export const useExperienceStore = create<ExperiencePreferences>()(
       setNotificationSoundsEnabled: (notificationSoundsEnabled) => set({ notificationSoundsEnabled }),
       setBookingSoundsEnabled: (bookingSoundsEnabled) => set({ bookingSoundsEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
+      setDecorativeAnimationsEnabled: (decorativeAnimationsEnabled) => set({ decorativeAnimationsEnabled }),
       setAnimationIntensity: (animationIntensity) => set({ animationIntensity }),
       setControllerNavigation: (controllerNavigation) => set({ controllerNavigation }),
       resetCustomerPreferences: () => set(defaultCustomerPreferences),

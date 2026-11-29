@@ -3,6 +3,7 @@
 import { createUISFX, type CueName, type PackName } from "uisfx";
 import { play as playFoley, set as setFoley, unlock as unlockFoley, type CueName as FoleyCueName, type ThemeName as FoleyThemeName } from "@foleyjs/core";
 import { defaultCustomerPreferences, useExperienceStore, type CustomerSoundTheme } from "@nexus/experience/lib/experience-store";
+import { playBookingSignature, unlockBookingSignatureAudio } from "@nexus/experience/lib/booking-sonic-engine";
 
 export type CustomerFeedbackEvent =
   | "press" | "tap" | "hover" | "navigation" | "select" | "deselect" | "toggle-on" | "toggle-off"
@@ -91,6 +92,7 @@ export function unlockCustomerAudio() {
     }
   }).catch(() => { audioUnlocked = false; });
   try { unlockFoley(); } catch { /* Audio is optional; keep the interface silent. */ }
+  unlockBookingSignatureAudio();
 }
 
 function soundAllowed(event: CustomerFeedbackEvent) {
@@ -103,7 +105,8 @@ function soundAllowed(event: CustomerFeedbackEvent) {
 }
 
 function hapticPattern(event: CustomerFeedbackEvent): number | number[] {
-  if (event === "booking-success" || event === "wallet-topup-success") return [8, 20, 14];
+  if (event === "booking-success") return [15, 40, 25];
+  if (event === "wallet-topup-success") return [8, 20, 14];
   if (event === "booking-failure" || event === "coupon-error") return [10, 18, 10];
   if (event === "station-select" || event === "payment-select") return 12;
   return 7;
@@ -113,21 +116,36 @@ export function triggerCustomerFeedback(event: CustomerFeedbackEvent) {
   if (typeof window === "undefined" || document.visibilityState === "hidden") return;
   const now = performance.now();
   const cooldown = event === "hover" ? 420 : event.endsWith("success") ? 700 : 72;
-  const previous = lastPlayed.get(event) ?? 0;
+  const previous = lastPlayed.get(event) ?? Number.NEGATIVE_INFINITY;
   if (now - previous < cooldown) return;
   lastPlayed.set(event, now);
 
   const prefs = useExperienceStore.getState();
-  if (prefs.hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
+  if (event !== "booking-success" && prefs.hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
     try { navigator.vibrate(hapticPattern(event)); } catch { /* Unsupported hardware stays silent. */ }
   }
 
   if (!soundAllowed(event)) return;
+  if (event === "booking-success") {
+    playBookingSignature();
+    return;
+  }
   const route = soundRoutes[event];
   try {
     if (route.engine === "uisfx") uiSfx.play(route.cue, { volume: route.level ?? 0.4, retrigger: "ignore" });
     else playFoley(route.cue, { volume: route.level ?? 0.4, pitch: route.pitch });
   } catch { /* Web Audio is a progressive enhancement; the visible interaction remains complete. */ }
+}
+
+export function scheduleBookingConfirmationHaptic() {
+  if (typeof window === "undefined") return () => undefined;
+  const prefs = useExperienceStore.getState();
+  if (!prefs.hapticsEnabled || typeof navigator === "undefined" || !("vibrate" in navigator)) return () => undefined;
+  const timer = window.setTimeout(() => {
+    if (!useExperienceStore.getState().hapticsEnabled || document.visibilityState === "hidden") return;
+    try { navigator.vibrate([15, 40, 25]); } catch { /* Unsupported hardware stays silent. */ }
+  }, 650);
+  return () => window.clearTimeout(timer);
 }
 
 export function previewCustomerSound() {

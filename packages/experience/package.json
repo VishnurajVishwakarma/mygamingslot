@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./components/experience/booking-confirmation/types": "./src/components/experience/booking-confirmation/types.ts",
     "./components/experience/*": "./src/components/experience/*.tsx",
     "./lib/*": "./src/lib/*.ts"
   },

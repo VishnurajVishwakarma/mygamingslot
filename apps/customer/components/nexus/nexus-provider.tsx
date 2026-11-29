@@ -23,6 +23,9 @@ export type Booking = {
   station: string;
   total: number;
   status: "upcoming" | "completed";
+  paymentStatus: "paid" | "due";
+  paymentMethod: "wallet" | "pay-at-outlet";
+  checkInQr?: string;
 };
 
 export type WalletTransaction = {
@@ -34,7 +37,7 @@ export type WalletTransaction = {
   kind: "credit" | "debit";
 };
 
-type NewBooking = Omit<Booking, "id" | "status">;
+type NewBooking = Omit<Booking, "id" | "status" | "paymentStatus" | "paymentMethod">;
 
 type NexusContextValue = {
   city: string;
@@ -84,6 +87,8 @@ const initialBookings: Booking[] = [
     station: "Station 04",
     total: 360,
     status: "upcoming",
+    paymentStatus: "paid",
+    paymentMethod: "wallet",
   },
   {
     id: "MGS-2264",
@@ -97,6 +102,8 @@ const initialBookings: Booking[] = [
     station: "PS5 Pod 02",
     total: 300,
     status: "completed",
+    paymentStatus: "paid",
+    paymentMethod: "wallet",
   },
 ];
 
@@ -156,7 +163,13 @@ export function NexusProvider({ children }: { children: ReactNode }) {
   }, [notify]);
 
   const createBooking = useCallback((booking: NewBooking, useWallet: boolean) => {
-    const confirmedBooking: Booking = { ...booking, id: "MGS-" + String(Date.now()).slice(-5), status: "upcoming" };
+    const confirmedBooking: Booking = {
+      ...booking,
+      id: "MGS-" + String(Date.now()).slice(-5),
+      status: "upcoming",
+      paymentStatus: useWallet ? "paid" : "due",
+      paymentMethod: useWallet ? "wallet" : "pay-at-outlet",
+    };
     setBookings((current) => [confirmedBooking, ...current]);
     if (useWallet) {
       setBalance((current) => current - booking.total);
@@ -172,7 +185,7 @@ export function NexusProvider({ children }: { children: ReactNode }) {
         ...current,
       ]);
     }
-    notify("Booking confirmed. Your arena is ready.");
+    notify("Demo booking saved in this browser.");
     return confirmedBooking;
   }, [notify]);
 

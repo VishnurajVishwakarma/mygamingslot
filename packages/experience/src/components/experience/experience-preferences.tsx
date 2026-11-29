@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { AudioLines, Gamepad2, RotateCcw, Volume2, VolumeX, Vibrate, Waves } from "lucide-react";
+import { AudioLines, Gamepad2, RotateCcw, Sparkles, Volume2, VolumeX, Vibrate, Waves } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Switch } from "@nexus/ui/components/ui/switch";
 import { useExperienceStore, type CustomerMotionIntensity, type CustomerSoundTheme } from "@nexus/experience/lib/experience-store";
@@ -56,6 +56,7 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
   const notificationSounds = useExperienceStore((state) => state.notificationSoundsEnabled);
   const bookingSounds = useExperienceStore((state) => state.bookingSoundsEnabled);
   const haptics = useExperienceStore((state) => state.hapticsEnabled);
+  const decorativeAnimations = useExperienceStore((state) => state.decorativeAnimationsEnabled);
   const motion = useExperienceStore((state) => state.animationIntensity);
   const controller = useExperienceStore((state) => state.controllerNavigation);
   const setSound = useExperienceStore((state) => state.setSoundEnabled);
@@ -66,6 +67,7 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
   const setNotificationSounds = useExperienceStore((state) => state.setNotificationSoundsEnabled);
   const setBookingSounds = useExperienceStore((state) => state.setBookingSoundsEnabled);
   const setHaptics = useExperienceStore((state) => state.setHapticsEnabled);
+  const setDecorativeAnimations = useExperienceStore((state) => state.setDecorativeAnimationsEnabled);
   const setMotion = useExperienceStore((state) => state.setAnimationIntensity);
   const setController = useExperienceStore((state) => state.setControllerNavigation);
   const resetPreferences = useExperienceStore((state) => state.resetCustomerPreferences);
@@ -102,6 +104,7 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
         <PreferenceRow id="nexus-notification-sounds" label="Notification sounds" description="A short cue when a useful update arrives" checked={notificationSounds} onCheckedChange={(enabled) => updateToggle(setNotificationSounds, enabled)} disabled={!sound} icon={AudioLines} />
         <PreferenceRow id="nexus-booking-sounds" label="Booking feedback" description="Selection, checkout and confirmed session cues" checked={bookingSounds} onCheckedChange={(enabled) => updateToggle(setBookingSounds, enabled)} disabled={!sound} icon={Gamepad2} />
         <PreferenceRow id="nexus-haptics" label="Supported-device vibration" description={hapticsSupported ? "Short tactile pulses, independent from sound" : "Unavailable in this browser; the interface remains fully usable"} checked={haptics && hapticsSupported} onCheckedChange={(enabled) => updateToggle(setHaptics, enabled)} disabled={!hapticsSupported} icon={Vibrate} />
+        <PreferenceRow id="nexus-decorative-motion" label="Decorative animations" description="Enable the slot-to-check booking flourish" checked={decorativeAnimations} onCheckedChange={(enabled) => updateToggle(setDecorativeAnimations, enabled)} icon={Sparkles} />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

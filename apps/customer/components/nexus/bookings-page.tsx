@@ -19,8 +19,10 @@ import { ArenaImage, EmptyState, PageIntro } from "@/components/nexus/nexus-ui";
 import { useNexus, type Booking } from "@/components/nexus/nexus-provider";
 import { arenas, formatINR } from "@/lib/nexus-data";
 import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
-import { customerMotionPresets, motionDuration } from "@nexus/experience/lib/customer-motion";
+import { motionDuration } from "@nexus/experience/lib/customer-motion";
 import { useExperienceStore } from "@nexus/experience/lib/experience-store";
+import { BookingConfirmationDialog } from "@nexus/experience/components/experience/booking-confirmation/booking-confirmation";
+import type { BookingConfirmationState, BookingPassDetails } from "@nexus/experience/components/experience/booking-confirmation/types";
 
 const times = ["4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM", "9:00 PM", "10:00 PM"];
 const unavailableStations = new Set([3, 6, 11]);
@@ -45,6 +47,8 @@ export function BookingsPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+  const [confirmationStatus, setConfirmationStatus] = useState<BookingConfirmationState>("idle");
+  const [confirmationRun, setConfirmationRun] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
   const bookingTimeout = useRef<number | null>(null);
@@ -66,6 +70,23 @@ export function BookingsPage() {
   const stationName = stationNames.join(" + ");
   const upcoming = bookings.filter((booking) => booking.status === "upcoming");
   const past = bookings.filter((booking) => booking.status === "completed");
+  const confirmationDetails = useMemo<BookingPassDetails | undefined>(() => {
+    if (!confirmedBooking) return undefined;
+    return {
+      reference: confirmedBooking.id,
+      arenaName: confirmedBooking.arenaName,
+      neighborhood: confirmedBooking.neighborhood,
+      station: confirmedBooking.station,
+      platform: confirmedBooking.category,
+      date: confirmedBooking.date,
+      startTime: confirmedBooking.time,
+      duration: confirmedBooking.duration,
+      total: confirmedBooking.total,
+      paymentStatus: confirmedBooking.paymentStatus,
+      paymentMethod: confirmedBooking.paymentMethod,
+      checkInQr: confirmedBooking.checkInQr,
+    };
+  }, [confirmedBooking]);
 
   function toggleStation(number: number) {
     if (unavailableStations.has(number)) return;
@@ -89,6 +110,11 @@ export function BookingsPage() {
     if (submitLock.current) return;
     submitLock.current = true;
     setIsSubmitting(true);
+    setConfirmedBooking(null);
+    setConfirmationStatus("processing");
+    setConfirmationRun((run) => run + 1);
+    setCheckoutOpen(false);
+    setConfirmationOpen(true);
     triggerCustomerFeedback("booking-submit");
     bookingTimeout.current = window.setTimeout(() => {
       try {
@@ -104,11 +130,9 @@ export function BookingsPage() {
           total: total - savings,
         }, useWallet);
         setConfirmedBooking(booking);
-        setCheckoutOpen(false);
-        setConfirmationOpen(true);
-        triggerCustomerFeedback("booking-success");
+        setConfirmationStatus("confirmed");
       } catch {
-        triggerCustomerFeedback("booking-failure");
+        setConfirmationStatus("failed");
         notify("We couldn’t save that booking. Please try again.");
       } finally {
         submitLock.current = false;
@@ -339,35 +363,16 @@ export function BookingsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmationOpen} onOpenChange={(open) => { if (!open && confirmationOpen) triggerCustomerFeedback("modal-dismiss"); setConfirmationOpen(open); }}>
-        <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[24px] border border-border bg-card p-0 sm:max-w-md">
-          <div className="relative overflow-hidden px-5 pb-6 pt-8 text-center sm:px-7">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_at_top,rgba(189,121,85,.19),transparent_70%)]" />
-            <motion.div initial={motionIntensity === "off" ? false : { scale: 0.72, opacity: 0 }} animate={customerMotionPresets.success} className="relative mx-auto grid size-[76px] place-items-center rounded-full border border-primary/35 bg-primary/10 text-primary shadow-[0_0_40px_rgba(189,121,85,.18)]">
-              <motion.svg viewBox="0 0 48 48" className="size-10" fill="none" aria-hidden="true">
-                <motion.circle cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="1.7" initial={motionIntensity === "off" ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionDuration(0.62, motionIntensity), ease: "easeOut" }} />
-                <motion.path d="m15 24.5 6 6L34 17.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" initial={motionIntensity === "off" ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionDuration(0.42, motionIntensity), delay: motionIntensity === "full" ? 0.28 : 0, ease: "easeOut" }} />
-              </motion.svg>
-              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-one" />
-              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-two" />
-              <span aria-hidden="true" className="nexus-success-spark nexus-success-spark-three" />
-            </motion.div>
-            <p className="relative mt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">You’re all set</p>
-            <DialogHeader className="relative mt-1 space-y-1 text-center">
-              <DialogTitle className="font-heading text-2xl font-bold">Arena locked in.</DialogTitle>
-              <DialogDescription>Your session is confirmed. See you in the game.</DialogDescription>
-            </DialogHeader>
-            {confirmedBooking ? (
-              <div className="relative mt-5 rounded-2xl border border-border bg-background/55 p-4 text-left">
-                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-heading text-sm font-bold">{confirmedBooking.arenaName}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} /> {confirmedBooking.neighborhood}</p></div><span className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">Confirmed</span></div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs"><div><p className="text-[10px] uppercase tracking-wide text-muted-foreground">When</p><p className="mt-1 font-semibold">{confirmedBooking.date} · {confirmedBooking.time}</p></div><div><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Loadout</p><p className="mt-1 truncate font-semibold">{confirmedBooking.station} · {confirmedBooking.duration} hr</p></div></div>
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-muted/55 px-3 py-2.5"><span className="text-[10px] text-muted-foreground">Booking reference</span><span className="font-mono text-xs font-semibold text-foreground">{confirmedBooking.id}</span></div>
-              </div>
-            ) : null}
-            <Button type="button" onClick={() => { setBookingTab("history"); setConfirmationOpen(false); }} className="relative mt-5 h-11 w-full rounded-xl font-bold">View my bookings <CheckCircle2 size={16} /></Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <BookingConfirmationDialog
+        open={confirmationOpen}
+        onOpenChange={setConfirmationOpen}
+        status={confirmationStatus}
+        details={confirmationDetails}
+        replayKey={confirmationRun}
+        onViewBooking={() => { setBookingTab("history"); setConfirmationOpen(false); }}
+        onMarketplace={() => { setConfirmationOpen(false); router.push("/explore"); }}
+        onRetry={() => { setConfirmationOpen(false); setConfirmationStatus("idle"); setCheckoutOpen(true); }}
+      />
     </div>
   );
 }

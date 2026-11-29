@@ -11,7 +11,6 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronLeft,
-  Gamepad2,
   LogOut,
   Menu,
   Moon,
