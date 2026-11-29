@@ -156,172 +156,172 @@ export function BookingsPage() {
       />
 
       <Tabs value={bookingTab} onValueChange={(value) => { setBookingTab(value); triggerCustomerFeedback("select"); }} className="w-full">
-        <TabsList className="mb-5 grid h-12 w-full max-w-md grid-cols-2 rounded-2xl border border-border bg-card p-1">
-          <TabsTrigger value="book" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground">
-            <Gamepad2 size={16} /> Book a station
-          </TabsTrigger>
-          <TabsTrigger value="history" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground">
-            <CalendarDays size={16} /> My bookings
-          </TabsTrigger>
-        </TabsList>
+          <TabsList className="mb-5 grid h-auto min-h-12 w-full max-w-md grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
+            <TabsTrigger value="book" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground">
+              <Gamepad2 size={16} /> Book a station
+            </TabsTrigger>
+            <TabsTrigger value="history" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground">
+              <CalendarDays size={16} /> My bookings
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="book" className="mt-0">
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_350px]">
-            <div className="space-y-4">
-              <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">01</span>
+          <TabsContent value="book" className="mt-0">
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_350px]">
+              <div className="space-y-4">
+                <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">01</span>
+                      <div>
+                        <h2 className="font-heading text-base font-semibold">Choose your arena</h2>
+                        <p className="text-xs text-muted-foreground">Premium gaming spots around you</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" onClick={() => router.push("/explore")} className="h-9 rounded-xl px-2.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary">See all</Button>
+                  </div>
+                  <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {arenas.slice(0, 4).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={item.id === arena.id}
+                        onClick={() => { selectArena(item.id); triggerCustomerFeedback("select"); }}
+                        className={"group relative min-w-[196px] flex-1 overflow-hidden rounded-2xl border text-left transition " + (item.id === arena.id ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-white/25")}
+                      >
+                        <ArenaImage src={item.image} alt={item.name} overlay className="aspect-[2.15]" />
+                        <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                          <p className="truncate font-heading text-sm font-semibold">{item.name}</p>
+                          <p className="mt-1 text-[11px] text-white/75">{formatINR(item.price)} / hour · {item.rating} ★</p>
+                        </div>
+                        {item.id === arena.id ? <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check size={14} /></span> : null}
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+
+                <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">02</span>
                     <div>
-                      <h2 className="font-heading text-base font-semibold">Choose your arena</h2>
-                      <p className="text-xs text-muted-foreground">Premium gaming spots around you</p>
+                      <h2 className="font-heading text-base font-semibold">Pick a date & time</h2>
+                      <p className="text-xs text-muted-foreground">Choose when you want to play</p>
                     </div>
                   </div>
-                  <Button variant="ghost" onClick={() => router.push("/explore")} className="h-9 rounded-xl px-2.5 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary">See all</Button>
-                </div>
-                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {arenas.slice(0, 4).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={item.id === arena.id}
-                      onClick={() => { selectArena(item.id); triggerCustomerFeedback("select"); }}
-                      className={"group relative min-w-[196px] flex-1 overflow-hidden rounded-2xl border text-left transition " + (item.id === arena.id ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-white/25")}
-                    >
-                      <ArenaImage src={item.image} alt={item.name} overlay className="aspect-[2.15]" />
-                      <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-                        <p className="truncate font-heading text-sm font-semibold">{item.name}</p>
-                        <p className="mt-1 text-[11px] text-white/75">{formatINR(item.price)} / hour · {item.rating} ★</p>
-                      </div>
-                      {item.id === arena.id ? <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check size={14} /></span> : null}
-                    </button>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">02</span>
-                  <div>
-                    <h2 className="font-heading text-base font-semibold">Pick a date & time</h2>
-                    <p className="text-xs text-muted-foreground">Choose when you want to play</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-7 gap-2">
-                  {dates.map((date, index) => (
-                    <button
-                      key={date.key}
-                      type="button"
-                      aria-label={(index === 0 ? "Today, " : "") + formatDateLabel(date.key)}
-                      aria-pressed={selectedDate === date.key}
-                      onClick={() => { setSelectedDate(date.key); triggerCustomerFeedback("date-select"); }}
-                      className={"flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-2xl border text-xs transition sm:min-h-[74px] " + (selectedDate === date.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}
-                    >
-                      <span className="text-[10px] font-medium">{index === 0 ? "Today" : date.day}</span>
-                      <span className="font-heading text-lg font-bold">{date.number}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-5 flex items-center justify-between">
-                  <p className="text-sm font-semibold">Available time slots</p>
-                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="size-1.5 rounded-full bg-primary" /> Live availability</span>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {times.map((time) => {
-                    const selected = selectedTime === time;
-                    return (
-                      <button key={time} type="button" aria-pressed={selected} onClick={() => { setSelectedTime(time); triggerCustomerFeedback("select"); }} className={"min-h-11 rounded-xl border px-2 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
-                        {time}
+                  <div className="grid grid-cols-7 gap-2">
+                    {dates.map((date, index) => (
+                      <button
+                        key={date.key}
+                        type="button"
+                        aria-label={(index === 0 ? "Today, " : "") + formatDateLabel(date.key)}
+                        aria-pressed={selectedDate === date.key}
+                        onClick={() => { setSelectedDate(date.key); triggerCustomerFeedback("date-select"); }}
+                        className={"flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-2xl border text-xs transition sm:min-h-[74px] " + (selectedDate === date.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}
+                      >
+                        <span className="text-[10px] font-medium">{index === 0 ? "Today" : date.day}</span>
+                        <span className="font-heading text-lg font-bold">{date.number}</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </Card>
-
-              <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">03</span>
-                  <div>
-                    <h2 className="font-heading text-base font-semibold">Select your station</h2>
-                    <p className="text-xs text-muted-foreground">Choose up to four stations for your squad</p>
+                    ))}
                   </div>
-                </div>
-                <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-2"><span className="size-3 rounded border border-border bg-background" /> Available</span>
-                  <span className="flex items-center gap-2"><span className="size-3 rounded bg-primary" /> Selected · {selectedStations.length}</span>
-                  <span className="flex items-center gap-2"><span className="size-3 rounded bg-muted" /> Booked</span>
-                </div>
-                <div className="rounded-2xl border border-border/80 bg-background/45 p-3 sm:p-4">
-                  <div className="mb-5 rounded-xl border border-border bg-muted/40 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Screen & play area</div>
-                  <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 sm:grid-cols-4">
-                    {Array.from({ length: 12 }, (_, index) => index + 1).map((number) => {
-                      const unavailable = unavailableStations.has(number);
-                      const selected = selectedStations.includes(number);
+                  <div className="mt-5 flex items-center justify-between">
+                    <p className="text-sm font-semibold">Available time slots</p>
+                    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="size-1.5 rounded-full bg-primary" /> Live availability</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {times.map((time) => {
+                      const selected = selectedTime === time;
                       return (
-                        <button
-                          key={number}
-                          type="button"
-                          disabled={unavailable}
-                          aria-label={"Station " + String(number).padStart(2, "0") + (unavailable ? ", booked" : selected ? ", selected" : ", available")}
-                          aria-pressed={selected}
-                          onClick={() => toggleStation(number)}
-                          className={"flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl border text-[10px] font-semibold transition active:scale-[.97] " + (unavailable ? "cursor-not-allowed border-border/40 bg-muted/30 text-muted-foreground/50" : selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground")}
-                        >
-                          <Gamepad2 size={15} />
-                          {String(number).padStart(2, "0")}
+                        <button key={time} type="button" aria-pressed={selected} onClick={() => { setSelectedTime(time); triggerCustomerFeedback("select"); }} className={"min-h-11 rounded-xl border px-2 text-xs font-semibold transition active:scale-[.98] sm:text-sm " + (selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
+                          {time}
                         </button>
                       );
                     })}
                   </div>
-                </div>
-              </Card>
+                </Card>
+
+                <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">03</span>
+                    <div>
+                      <h2 className="font-heading text-base font-semibold">Select your station</h2>
+                      <p className="text-xs text-muted-foreground">Choose up to four stations for your squad</p>
+                    </div>
+                  </div>
+                  <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-2"><span className="size-3 rounded border border-border bg-background" /> Available</span>
+                    <span className="flex items-center gap-2"><span className="size-3 rounded bg-primary" /> Selected · {selectedStations.length}</span>
+                    <span className="flex items-center gap-2"><span className="size-3 rounded bg-muted" /> Booked</span>
+                  </div>
+                  <div className="rounded-2xl border border-border/80 bg-background/45 p-3 sm:p-4">
+                    <div className="mb-5 rounded-xl border border-border bg-muted/40 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Screen & play area</div>
+                    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 sm:grid-cols-4">
+                      {Array.from({ length: 12 }, (_, index) => index + 1).map((number) => {
+                        const unavailable = unavailableStations.has(number);
+                        const selected = selectedStations.includes(number);
+                        return (
+                          <button
+                            key={number}
+                            type="button"
+                            disabled={unavailable}
+                            aria-label={"Station " + String(number).padStart(2, "0") + (unavailable ? ", booked" : selected ? ", selected" : ", available")}
+                            aria-pressed={selected}
+                            onClick={() => toggleStation(number)}
+                            className={"flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl border text-[10px] font-semibold transition active:scale-[.97] " + (unavailable ? "cursor-not-allowed border-border/40 bg-muted/30 text-muted-foreground/50" : selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground")}
+                          >
+                            <Gamepad2 size={15} />
+                            {String(number).padStart(2, "0")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              <aside className="xl:sticky xl:top-24">
+                <Card className="rounded-[22px] border-border bg-card p-0 ring-0">
+                  <ArenaImage src={arena.image} alt={arena.name + " preview"} overlay className="aspect-[2.15] rounded-t-[22px]" />
+                  <div className="p-4 sm:p-5">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.17em] text-primary">Booking summary</p>
+                    <h2 className="font-heading text-xl font-bold">{arena.name}</h2>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin size={13} /> {arena.neighborhood}</p>
+                    <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-background/50 p-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><Gamepad2 size={17} /></span>
+                        <div><p className="text-xs font-semibold">{selectedStations.length > 1 ? `Squad · ${selectedStations.length} stations` : stationNames[0]}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{selectedStations.length > 1 ? stationName + " · " : ""}{formatDateLabel(selectedDate)} · {selectedTime}</p></div>
+                      </div>
+                      <span className="text-xs font-semibold text-primary">Selected</span>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between">
+                      <div><p className="text-sm font-semibold">Play duration</p><p className="text-xs text-muted-foreground">{formatINR(arena.price)} / station / hour</p></div>
+                      <div className="flex items-center gap-2 rounded-xl border border-border bg-background p-1">
+                        <Button type="button" variant="ghost" size="icon" aria-label="Reduce duration" disabled={duration <= 1} onClick={() => { setDuration((current) => Math.max(1, current - 1)); triggerCustomerFeedback("duration-decrease"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Minus size={15} /></Button>
+                        <motion.span key={duration} initial={{ opacity: 0.55, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.13, motionIntensity) }} className="w-12 text-center text-sm font-bold tabular-nums">{duration} hr{duration > 1 ? "s" : ""}</motion.span>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Add an hour" disabled={duration >= 6} onClick={() => { setDuration((current) => Math.min(6, current + 1)); triggerCustomerFeedback("duration-increase"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Plus size={15} /></Button>
+                      </div>
+                    </div>
+                    <div className="my-4 border-t border-border" />
+                    <div className="space-y-2.5 text-sm">
+                      <div className="flex justify-between text-muted-foreground"><span>{formatINR(arena.price)} × {selectedStations.length} station{selectedStations.length > 1 ? "s" : ""} × {duration} hr</span><span className="text-foreground">{formatINR(total)}</span></div>
+                      <div className="flex justify-between text-muted-foreground"><span>Platform fee</span><span className="text-primary">FREE</span></div>
+                      <div className="flex justify-between text-muted-foreground"><span>Member discount</span><span className="text-primary">−{formatINR(savings)}</span></div>
+                    </div>
+                    <div className="mt-4 flex items-end justify-between border-t border-border pt-4">
+                      <span className="text-sm font-semibold">Total</span>
+                      <div className="text-right"><span className="font-heading text-2xl font-bold text-primary">{formatINR(total - savings)}</span><p className="text-[10px] text-muted-foreground">Inclusive of taxes</p></div>
+                    </div>
+                    <Button type="button" onClick={openCheckout} className="mt-4 h-12 w-full rounded-xl text-sm font-bold">
+                      Continue to checkout <CreditCard size={16} />
+                    </Button>
+                    <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground"><ShieldCheck size={13} className="text-primary" /> Free cancellation up to 2 hours before</p>
+                  </div>
+                </Card>
+              </aside>
             </div>
+          </TabsContent>
 
-            <aside className="xl:sticky xl:top-24">
-              <Card className="rounded-[22px] border-border bg-card p-0 ring-0">
-                <ArenaImage src={arena.image} alt={arena.name + " preview"} overlay className="aspect-[2.15] rounded-t-[22px]" />
-                <div className="p-4 sm:p-5">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.17em] text-primary">Booking summary</p>
-                  <h2 className="font-heading text-xl font-bold">{arena.name}</h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin size={13} /> {arena.neighborhood}</p>
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-background/50 p-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><Gamepad2 size={17} /></span>
-                      <div><p className="text-xs font-semibold">{selectedStations.length > 1 ? `Squad · ${selectedStations.length} stations` : stationNames[0]}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{selectedStations.length > 1 ? stationName + " · " : ""}{formatDateLabel(selectedDate)} · {selectedTime}</p></div>
-                    </div>
-                    <span className="text-xs font-semibold text-primary">Selected</span>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between">
-                    <div><p className="text-sm font-semibold">Play duration</p><p className="text-xs text-muted-foreground">{formatINR(arena.price)} / station / hour</p></div>
-                    <div className="flex items-center gap-2 rounded-xl border border-border bg-background p-1">
-                      <Button type="button" variant="ghost" size="icon" aria-label="Reduce duration" disabled={duration <= 1} onClick={() => { setDuration((current) => Math.max(1, current - 1)); triggerCustomerFeedback("duration-decrease"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Minus size={15} /></Button>
-                      <motion.span key={duration} initial={{ opacity: 0.55, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.13, motionIntensity) }} className="w-12 text-center text-sm font-bold tabular-nums">{duration} hr{duration > 1 ? "s" : ""}</motion.span>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Add an hour" disabled={duration >= 6} onClick={() => { setDuration((current) => Math.min(6, current + 1)); triggerCustomerFeedback("duration-increase"); }} className="size-9 rounded-lg text-foreground hover:bg-muted"><Plus size={15} /></Button>
-                    </div>
-                  </div>
-                  <div className="my-4 border-t border-border" />
-                  <div className="space-y-2.5 text-sm">
-                    <div className="flex justify-between text-muted-foreground"><span>{formatINR(arena.price)} × {selectedStations.length} station{selectedStations.length > 1 ? "s" : ""} × {duration} hr</span><span className="text-foreground">{formatINR(total)}</span></div>
-                    <div className="flex justify-between text-muted-foreground"><span>Platform fee</span><span className="text-primary">FREE</span></div>
-                    <div className="flex justify-between text-muted-foreground"><span>Member discount</span><span className="text-primary">−{formatINR(savings)}</span></div>
-                  </div>
-                  <div className="mt-4 flex items-end justify-between border-t border-border pt-4">
-                    <span className="text-sm font-semibold">Total</span>
-                    <div className="text-right"><span className="font-heading text-2xl font-bold text-primary">{formatINR(total - savings)}</span><p className="text-[10px] text-muted-foreground">Inclusive of taxes</p></div>
-                  </div>
-                  <Button type="button" onClick={openCheckout} className="mt-4 h-12 w-full rounded-xl text-sm font-bold">
-                    Continue to checkout <CreditCard size={16} />
-                  </Button>
-                  <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground"><ShieldCheck size={13} className="text-primary" /> Free cancellation up to 2 hours before</p>
-                </div>
-              </Card>
-            </aside>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="history" className="mt-0">
-          <BookingHistory upcoming={upcoming} past={past} />
-        </TabsContent>
+          <TabsContent value="history" className="mt-0">
+            <BookingHistory upcoming={upcoming} past={past} />
+          </TabsContent>
       </Tabs>
 
       <Dialog open={checkoutOpen} onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
