@@ -120,7 +120,8 @@ export function HomePage() {
               className="nexus-motion-reducible group relative h-44 w-[min(68vw,260px)] shrink-0 snap-start overflow-hidden rounded-[18px] border border-white/10 bg-card md:w-auto"
             >
               <ArenaImage src={game.image} alt={game.title + " game artwork"} overlay className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-x-0 bottom-0 p-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-4">
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-primary">{game.platform}</p>
                 <h3 className="font-heading text-lg font-bold text-white">{game.title}</h3>
                 <button

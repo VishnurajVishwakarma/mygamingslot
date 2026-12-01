@@ -135,7 +135,7 @@ export const gameLibrary = [
   {
     title: "EA SPORTS FC 26",
     platform: "PS5 · Sports",
-    image: "https://images.unsplash.com/photo-1574629810360-7c6b73f7b4f4?auto=format&fit=crop&w=720&q=82",
+    image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=720&q=82",
   },
   {
     title: "Call of Duty",
@@ -162,7 +162,7 @@ export const bookingGames: GamingGame[] = [
     title: "EA SPORTS FC 26",
     genre: "Football",
     platform: "PS5",
-    image: "https://images.unsplash.com/photo-1574629810360-7c6b73f7b4f4?auto=format&fit=crop&w=720&q=82",
+    image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=720&q=82",
   },
   {
     id: "call-of-duty",

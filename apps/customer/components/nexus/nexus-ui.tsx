@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
+import { cn } from "@nexus/ui/lib/utils";
 import { arenas, type Arena, type ArenaCategory, formatINR } from "@/lib/nexus-data";
 import { useNexus } from "@/components/nexus/nexus-provider";
 import { triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
@@ -95,7 +96,7 @@ export function ArenaImage({
     <div
       role="img"
       aria-label={alt}
-      className={"relative overflow-hidden bg-[#20202a] " + className}
+      className={cn("relative overflow-hidden bg-[#20202a]", className)}
     >
       <div
         className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.035]"
