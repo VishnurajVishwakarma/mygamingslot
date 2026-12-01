@@ -43,36 +43,36 @@ export function ExplorePage() {
 
   function bookArena(arena: (typeof arenas)[number]) {
     selectArena(arena.id);
-    router.push("/bookings");
+    router.push("/bookings?arena=" + encodeURIComponent(arena.id));
   }
 
   return (
     <div>
       <PageIntro
-        eyebrow="Get in the game"
-        title="Find your next arena"
-        description={"Discover gaming spaces around " + city + ". Pick your setup, find your squad and book a station in seconds."}
+        eyebrow="Browse venues"
+        title="Arenas in your city"
+        description={"Compare gaming spaces around " + city + " by hardware setup, hourly rate and live availability"}
         action={
-          <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs text-muted-foreground sm:flex">
-            <MapPin size={15} className="text-primary" /> Showing arenas in <span className="font-semibold text-foreground">{city}</span>
+          <div className="hidden items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm text-muted-foreground sm:flex">
+            <MapPin size={15} strokeWidth={1.75} className="text-primary" /> Showing arenas in <span className="font-medium text-foreground">{city}</span>
           </div>
         }
       />
 
-      <form onSubmit={search} role="search" className="mb-4 flex min-h-12 items-center gap-2 rounded-2xl border border-border bg-card px-3.5 focus-within:border-primary/50">
-        <Search size={18} className="shrink-0 text-muted-foreground" />
+      <form onSubmit={search} role="search" className="mb-4 flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3.5 focus-within:border-primary/50">
+        <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" />
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => triggerCustomerFeedback("search-open")}
           aria-label="Search arenas"
-          placeholder="Search arenas, neighbourhoods or game types"
-          className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+          placeholder="Search arenas or areas"
+          className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
         />
         {query ? (
-          <Button type="button" variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery("")} className="size-9 rounded-lg text-muted-foreground"><X size={16} /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery("")} className="size-8 rounded-lg text-muted-foreground"><X size={16} strokeWidth={1.75} /></Button>
         ) : null}
-        <Button type="submit" className="h-9 shrink-0 rounded-xl px-3 sm:px-5">Search</Button>
+        <Button type="submit" className="h-8 shrink-0 rounded-lg px-4 text-xs font-semibold">Search</Button>
       </form>
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -81,7 +81,7 @@ export function ExplorePage() {
             type="button"
             onClick={() => { if (category) triggerCustomerFeedback("filter-remove"); else triggerCustomerFeedback("filter-select"); setCategory(""); }}
             aria-pressed={!category}
-            className={"h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition " + (!category ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
+            className={"h-9 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors " + (!category ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
           >All arenas</button>
           {categories.map((item) => (
             <button
@@ -89,67 +89,66 @@ export function ExplorePage() {
               type="button"
               onClick={() => { const removing = category === item.name; triggerCustomerFeedback(removing ? "filter-remove" : "filter-select"); setCategory(removing ? "" : item.name); }}
               aria-pressed={category === item.name}
-              className={"h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition " + (category === item.name ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
+              className={"h-9 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors " + (category === item.name ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}
             >{item.name}</button>
           ))}
         </div>
-        <span className="hidden h-8 w-px bg-border sm:block" />
+        <span className="hidden h-6 w-px bg-border sm:block" />
         <Button
           type="button"
           variant={availableOnly ? "default" : "outline"}
           aria-pressed={availableOnly}
           onClick={() => { triggerCustomerFeedback(availableOnly ? "filter-remove" : "filter-select"); setAvailableOnly((current) => !current); }}
-          className={"h-10 rounded-xl px-3.5 " + (!availableOnly ? "border-border bg-card text-foreground hover:bg-muted" : "")}
+          className={"h-9 rounded-lg px-3.5 text-sm " + (!availableOnly ? "border-border bg-card text-foreground hover:bg-muted" : "")}
         >
-          {availableOnly ? <Check size={15} /> : <SlidersHorizontal size={15} />} Available now
+          {availableOnly ? <Check size={15} strokeWidth={1.75} /> : <SlidersHorizontal size={15} strokeWidth={1.75} />} Available now
         </Button>
         <Button
           type="button"
           variant="outline"
           aria-pressed={sortByRating}
           onClick={() => { triggerCustomerFeedback(sortByRating ? "filter-remove" : "filter-select"); setSortByRating((current) => !current); }}
-          className={"h-10 rounded-xl border-border bg-card px-3.5 text-foreground hover:bg-muted " + (sortByRating ? "border-primary/40 text-primary" : "")}
+          className={"h-9 rounded-lg border-border bg-card px-3.5 text-sm text-foreground hover:bg-muted " + (sortByRating ? "border-primary/50 text-primary" : "")}
         >
-          <ArrowDownUp size={15} /> Top rated
+          <ArrowDownUp size={15} strokeWidth={1.75} /> Top rated
         </Button>
       </div>
 
       <div className="mb-4 flex items-end justify-between">
         <h2 className="font-heading text-lg font-semibold sm:text-xl">
-          {category || "Arenas near you"} <span className="ml-1 text-sm font-medium text-muted-foreground">({filteredArenas.length})</span>
+          {category || "Arenas near you"} <span className="ml-1.5 font-mono text-sm font-normal tabular-nums text-muted-foreground">({filteredArenas.length})</span>
         </h2>
         {query || category || availableOnly ? (
-          <button type="button" onClick={() => { triggerCustomerFeedback("filter-remove"); setQuery(""); setCategory(""); setAvailableOnly(false); }} className="h-10 px-2 text-xs font-semibold text-muted-foreground hover:text-primary">
+          <button type="button" onClick={() => { triggerCustomerFeedback("filter-remove"); setQuery(""); setCategory(""); setAvailableOnly(false); }} className="h-9 px-2 text-xs font-medium text-muted-foreground hover:text-primary">
             Clear filters
           </button>
         ) : null}
       </div>
 
       {filteredArenas.length ? (
-        <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filteredArenas.map((arena, index) => (
             <motion.div
-              layout
               key={arena.id}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: motionDuration(0.22, motionIntensity), delay: motionIntensity === "full" ? index * 0.035 : 0 }}
+              transition={{ duration: motionDuration(0.2, motionIntensity), delay: motionIntensity === "full" ? index * 0.03 : 0, ease: [0.22, 1, 0.36, 1] }}
             >
               <ArenaCard arena={arena} onBook={bookArena} />
             </motion.div>
           ))}
-        </motion.div>
+        </div>
       ) : (
         <EmptyState
           title="No arenas match your search"
-          description="Try a different area, category or search term. New arenas are joining mygamingslot every week."
-          action={<Button variant="outline" onClick={() => { setQuery(""); setCategory(""); setAvailableOnly(false); }} className="mt-4 h-10 rounded-xl border-border bg-card">Reset filters</Button>}
+          description="Try a different area, category or search term."
+          action={<Button variant="outline" onClick={() => { setQuery(""); setCategory(""); setAvailableOnly(false); }} className="mt-4 h-9 rounded-lg border-border bg-card">Reset filters</Button>}
         />
       )}
 
-      <div className="mt-7 flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground sm:px-5 sm:text-sm">
-        <span>Showing live availability in <strong className="font-semibold text-foreground">{city}</strong></span>
-        <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-primary shadow-[0_0_9px_#b8ff32]" /> Updated just now</span>
+      <div className="mt-8 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground sm:px-5">
+        <span>Showing demo availability in <strong className="font-medium text-foreground">{city}</strong></span>
+        <span className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full bg-[#4BB883]" /> Updated just now</span>
       </div>
     </div>
   );

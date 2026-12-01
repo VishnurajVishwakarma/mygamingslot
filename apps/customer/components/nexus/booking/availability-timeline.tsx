@@ -54,13 +54,13 @@ function TimelineHeading() {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">05</span>
+        <span className="grid size-8 place-items-center rounded-lg bg-primary font-mono text-xs font-semibold tabular-nums text-primary-foreground">05</span>
         <div>
           <h2 className="font-heading text-base font-semibold">Available time slots</h2>
           <p className="text-xs text-muted-foreground">Slide your fixed-length session across arena hours</p>
         </div>
       </div>
-      <span className="flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> Mock availability</span>
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="size-1.5 rounded-full bg-[#4BB883]" /> Demo availability</span>
     </div>
   );
 }
@@ -158,32 +158,32 @@ export function AvailabilityTimeline({
   }
 
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <TimelineHeading />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background/45 p-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background/45 p-3">
         <div>
           <p className="text-xs font-semibold">Stations for your squad</p>
-          <p className="mt-0.5 text-[10px] text-muted-foreground">Must be free together for the entire period</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Must be free together for the entire period</p>
         </div>
-        <div className="flex items-center gap-1.5 rounded-xl border border-border bg-background p-1">
-          <Button type="button" size="icon" variant="ghost" aria-label="Remove one station" disabled={stationCount <= 1} onClick={() => onStationCountChange(Math.max(1, stationCount - 1))} className="size-8 rounded-lg"><Minus size={14} /></Button>
-          <span aria-live="polite" className="w-14 text-center text-xs font-semibold tabular-nums">{stationCount} station{stationCount === 1 ? "" : "s"}</span>
-          <Button type="button" size="icon" variant="ghost" aria-label="Add one station" disabled={stationCount >= Math.min(4, maxStationCount)} onClick={() => onStationCountChange(Math.min(4, maxStationCount, stationCount + 1))} className="size-8 rounded-lg"><Plus size={14} /></Button>
+        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background p-1">
+          <Button type="button" size="icon" variant="ghost" aria-label="Remove one station" disabled={stationCount <= 1} onClick={() => onStationCountChange(Math.max(1, stationCount - 1))} className="size-8 rounded-md"><Minus size={14} strokeWidth={1.75} /></Button>
+          <span aria-live="polite" className="w-20 text-center text-xs font-semibold tabular-nums">{stationCount} station{stationCount === 1 ? "" : "s"}</span>
+          <Button type="button" size="icon" variant="ghost" aria-label="Add one station" disabled={stationCount >= Math.min(4, maxStationCount)} onClick={() => onStationCountChange(Math.min(4, maxStationCount, stationCount + 1))} className="size-8 rounded-md"><Plus size={14} strokeWidth={1.75} /></Button>
         </div>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-border bg-[#11181D] p-3 [scrollbar-width:thin]">
+      <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-[#0E1316] p-3 [scrollbar-width:thin]">
         <div className="min-w-[640px]">
-          <div className="mb-2 flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs text-[#96A1A8]">
             <span>Arena operating hours</span>
-            <span>{formatTime(openMinute)} — {formatTime(closeMinute)}</span>
+            <span className="font-mono tabular-nums">{formatTime(openMinute)} — {formatTime(closeMinute)}</span>
           </div>
           <div
             ref={trackRef}
             role="group"
             aria-label={`Availability timeline from ${formatTime(openMinute)} to ${formatTime(closeMinute)}`}
             onClick={handleTimelineClick}
-            className="relative h-[58px] touch-pan-y cursor-crosshair overflow-hidden rounded-xl border border-[#40545A] bg-[#11181D]"
+            className="relative h-14 touch-pan-y cursor-crosshair overflow-hidden rounded-lg border border-white/15 bg-[#0E1316]"
           >
             <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${segments.length}, minmax(0, 1fr))` }} aria-hidden="true">
               {segments.map((segment) => (
@@ -192,11 +192,12 @@ export function AvailabilityTimeline({
             </div>
             <motion.div
               aria-hidden="true"
+              initial={false}
               animate={{ left: `${blockLeft}%`, width: `${blockWidth}%` }}
-              transition={{ duration: 0.16, ease: "easeOut" }}
-              className={`pointer-events-none absolute inset-y-0 z-10 flex items-center overflow-hidden rounded-lg border px-1.5 text-[9px] font-bold text-[#14272F] shadow-[0_0_0_2px_rgba(189,121,85,.18)] sm:px-2 sm:text-[10px] ${invalid ? "border-red-200 bg-red-400/90" : "border-[#D9A181] bg-[#BD7955]"}`}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className={`pointer-events-none absolute inset-y-0 z-10 flex items-center overflow-hidden rounded-md border px-2 text-xs font-semibold text-[#101417] ${invalid ? "border-red-200 bg-red-400/90" : "border-[#E3A988] bg-[#D08762]"}`}
             >
-              <span className="truncate">{formatTime(selectedStartMinute)} — {formatTime(endMinute)}</span>
+              <span className="truncate font-mono tabular-nums">{formatTime(selectedStartMinute)} — {formatTime(endMinute)}</span>
             </motion.div>
             <button
               type="button"
@@ -216,58 +217,59 @@ export function AvailabilityTimeline({
               onPointerCancel={endPointer}
               onClick={(event) => event.stopPropagation()}
               style={{ left: `${dragTargetLeft}%`, width: `${dragTargetWidth}%` }}
-              className="absolute -top-1 -bottom-1 z-20 touch-none cursor-grab rounded-lg bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#11181D] active:cursor-grabbing disabled:cursor-not-allowed"
+              className="absolute -top-1 -bottom-1 z-20 touch-none cursor-grab rounded-lg bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1316] active:cursor-grabbing disabled:cursor-not-allowed"
             >
               <span className="sr-only">{formatTime(selectedStartMinute)} to {formatTime(endMinute)}</span>
               <GripHorizontal className="sr-only" aria-hidden="true" />
             </button>
             {marks.map((mark, index) => <span key={mark.left} aria-hidden="true" className={`pointer-events-none absolute bottom-0 top-0 z-[5] w-px bg-white/15 ${index === 0 || index === marks.length - 1 ? "opacity-70" : "opacity-45"}`} style={{ left: mark.left }} />)}
           </div>
-          <div className="relative mt-2 h-4 text-[9px] text-muted-foreground" aria-hidden="true">
+          <div className="relative mt-2 h-4 font-mono text-xs text-[#96A1A8]" aria-hidden="true">
             {marks.map((mark, index) => <span key={mark.left} className={`absolute whitespace-nowrap ${index === 0 ? "-translate-x-0" : index === marks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: mark.left }}>{mark.time}</span>)}
           </div>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-background/50 p-3 sm:gap-3 sm:p-4">
-        <div><p className="text-[9px] font-bold uppercase tracking-[.13em] text-muted-foreground">Start time</p><p className="mt-1 font-heading text-sm font-bold tabular-nums sm:text-base">{formatTime(selectedStartMinute)}</p></div>
-        <div><p className="text-[9px] font-bold uppercase tracking-[.13em] text-muted-foreground">End time</p><p className="mt-1 font-heading text-sm font-bold tabular-nums sm:text-base">{formatTime(endMinute)}</p></div>
-        <div><p className="text-[9px] font-bold uppercase tracking-[.13em] text-muted-foreground">Duration</p><p className="mt-1 font-heading text-sm font-bold sm:text-base">{formatDuration(durationMinutes)}</p></div>
+      <div className="mt-4 grid grid-cols-3 gap-3 rounded-lg border border-border bg-background/50 p-3 sm:p-4">
+        <div><p className="text-xs font-medium text-muted-foreground">Start time</p><p className="mt-1 font-heading text-sm font-semibold tabular-nums sm:text-base">{formatTime(selectedStartMinute)}</p></div>
+        <div><p className="text-xs font-medium text-muted-foreground">End time</p><p className="mt-1 font-heading text-sm font-semibold tabular-nums sm:text-base">{formatTime(endMinute)}</p></div>
+        <div><p className="text-xs font-medium text-muted-foreground">Duration</p><p className="mt-1 font-heading text-sm font-semibold sm:text-base">{formatDuration(durationMinutes)}</p></div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <label className="grid gap-1.5 text-xs font-semibold" htmlFor="manual-start-time">
-          <span className="flex items-center gap-1.5"><Clock3 size={13} aria-hidden="true" /> Or enter a start time</span>
+        <label className="grid gap-1.5 text-xs font-medium" htmlFor="manual-start-time">
+          <span className="flex items-center gap-1.5"><Clock3 size={14} strokeWidth={1.75} aria-hidden="true" /> Or enter a start time</span>
           <input
             id="manual-start-time"
+            suppressHydrationWarning
             key={selectedStartMinute}
             type="time"
             step={incrementMinutes * 60}
             defaultValue={formatInputTime(selectedStartMinute)}
             onBlur={(event) => commitManualTime(event.currentTarget)}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitManualTime(event.currentTarget); } }}
-            className="h-10 w-36 rounded-xl border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-10 w-36 rounded-lg border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </label>
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground" aria-label="Timeline status legend">
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-[#31565D]" />Available</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-[repeating-linear-gradient(135deg,rgba(166,177,179,.45)_0,rgba(166,177,179,.45)_2px,#111920_2px,#111920_5px)]" />Booked</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-[#95753C]" />Held</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-[#BD7955]" />Selected</span>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" aria-label="Timeline status legend">
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-[#31565D]" />Available</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-[repeating-linear-gradient(135deg,rgba(166,177,179,.45)_0,rgba(166,177,179,.45)_2px,#111920_2px,#111920_5px)]" />Booked</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-[#95753C]" />Held</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-[#D08762]" />Selected</span>
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2" role="status" aria-live="polite">
         {availableStartTimes.length ? (
-          <p className="flex items-center gap-2 text-xs font-medium text-emerald-300"><span className="grid size-5 place-items-center rounded-full bg-emerald-400/15">✓</span> This continuous period is available on {stationCount} station{stationCount === 1 ? "" : "s"}. Drag, tap or use the arrow keys to move it.</p>
+          <p className="flex items-center gap-2 text-xs font-medium text-[#4BB883]"><span className="grid size-5 place-items-center rounded-md bg-[#4BB883]/15">✓</span> This window is available on {stationCount} station{stationCount === 1 ? "" : "s"}. Drag, click or use arrow keys to adjust</p>
         ) : (
-          <div className="w-full rounded-xl border border-[#95753C]/35 bg-[#95753C]/10 p-3">
-            <p className="text-xs font-semibold text-[#D5B879]">No {formatDuration(durationMinutes)} continuous window is open for {stationCount} station{stationCount === 1 ? "" : "s"}.</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">The same compatible station must stay free for your whole session. Try a shorter play duration or another date.</p>
-            {alternativeDurations.length ? <div className="mt-2 flex flex-wrap gap-2">{alternativeDurations.map((duration) => <Button key={duration} type="button" size="sm" variant="outline" onClick={() => onDurationSuggestion(duration)} className="h-8 rounded-lg border-[#95753C]/50 text-[10px]">Try {formatDuration(duration)} <RotateCcw size={12} /></Button>)}</div> : null}
+          <div className="w-full rounded-lg border border-[#95753C]/40 bg-[#95753C]/10 p-3">
+            <p className="text-xs font-semibold text-[#D5B879]">No {formatDuration(durationMinutes)} continuous window is open for {stationCount} station{stationCount === 1 ? "" : "s"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Try a shorter duration or another date</p>
+            {alternativeDurations.length ? <div className="mt-2 flex flex-wrap gap-2">{alternativeDurations.map((duration) => <Button key={duration} type="button" size="sm" variant="outline" onClick={() => onDurationSuggestion(duration)} className="h-8 rounded-lg border-[#95753C]/50 text-xs">Try {formatDuration(duration)} <RotateCcw size={12} strokeWidth={1.75} /></Button>)}</div> : null}
           </div>
         )}
-        {invalid || invalidMessage ? <p className="w-full text-[11px] text-[#D8A88F]">{invalidMessage ?? "That period isn't available. The booking block remains at its last valid time."}</p> : null}
+        {invalid || invalidMessage ? <p className="w-full text-xs text-primary">{invalidMessage ?? "That period isn't available. The booking block remains at its last valid time."}</p> : null}
       </div>
     </Card>
   );

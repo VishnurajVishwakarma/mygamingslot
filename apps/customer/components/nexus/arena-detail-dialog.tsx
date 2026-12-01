@@ -150,10 +150,10 @@ export function ArenaDetailDialog({
               {/* Top controls */}
               <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 sm:p-4">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                    <span className="rounded-md border border-white/15 bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
                     {arena.category}
                   </span>
-                  <span className="rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md">
+                  <span className="rounded-md border border-white/15 bg-black/50 px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-white/90 backdrop-blur-sm">
                     {activePhoto.tag} · {selectedGalleryIndex + 1}/{details.gallery.length}
                   </span>
                 </div>
@@ -227,11 +227,11 @@ export function ArenaDetailDialog({
                 <button
                   type="button"
                   onClick={() => setActiveTab("reviews")}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-primary/60"
+                  className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 bg-black/55 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm transition-colors hover:border-primary/60"
                 >
                   <Star size={13} className="fill-primary text-primary" />
                   <span>{arena.rating}</span>
-                  <span className="text-white/70">({arena.reviews} reviews)</span>
+                  <span className="text-white/75">({arena.reviews} reviews)</span>
                 </button>
               </div>
             </div>
@@ -246,17 +246,17 @@ export function ArenaDetailDialog({
                     type="button"
                     onClick={() => setSelectedGalleryIndex(index)}
                     className={cn(
-                      "group relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border transition",
+                      "group relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border transition-colors",
                       selected
                         ? "border-primary ring-2 ring-primary/40"
-                        : "border-white/15 opacity-70 hover:opacity-100",
+                        : "border-white/15 opacity-75 hover:opacity-100",
                     )}
                   >
                     <div
                       className="absolute inset-0 bg-cover bg-center"
                       style={{ backgroundImage: `url('${photo.src}')` }}
                     />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1.5 py-0.5 text-left text-[9px] font-semibold text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1.5 py-0.5 text-left text-xs font-medium text-white">
                       {photo.tag}
                     </span>
                   </button>
@@ -266,7 +266,7 @@ export function ArenaDetailDialog({
                 <button
                   type="button"
                   onClick={() => openLightboxForSrc(reviewPhotos[0].src)}
-                  className="flex h-14 shrink-0 items-center gap-2 rounded-xl border border-dashed border-white/25 bg-white/5 px-3 text-left text-[11px] font-semibold text-white/90 transition hover:border-primary/60 hover:bg-primary/15"
+                  className="flex h-14 shrink-0 items-center gap-2 rounded-lg border border-dashed border-white/25 bg-white/5 px-3 text-left text-xs font-medium text-white/90 transition-colors hover:border-primary/60 hover:bg-primary/15"
                 >
                   <Camera size={15} className="text-primary" />
                   <span>
@@ -284,7 +284,7 @@ export function ArenaDetailDialog({
             <DialogHeader className="gap-1.5 text-left">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <DialogTitle className="font-heading text-2xl font-bold tracking-tight sm:text-[26px]">
+                  <DialogTitle className="font-heading text-2xl font-semibold tracking-[-0.02em]">
                     {arena.name}
                   </DialogTitle>
                   <DialogDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
@@ -296,7 +296,7 @@ export function ArenaDetailDialog({
                     </span>
                   </DialogDescription>
                 </div>
-                <Badge variant="outline" className="h-7 rounded-full border-primary/35 bg-primary/10 px-3 text-xs font-semibold text-primary">
+                <Badge variant="outline" className="h-7 rounded-md border-primary/35 bg-primary/10 px-2.5 text-xs font-medium text-primary">
                   {arena.distance}
                 </Badge>
               </div>
@@ -304,14 +304,32 @@ export function ArenaDetailDialog({
             </DialogHeader>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid h-10 w-full grid-cols-3 rounded-xl bg-muted/80 p-1">
-                <TabsTrigger value="overview" className="rounded-lg text-xs font-semibold sm:text-sm">
+              <TabsList className="grid h-10 w-full grid-cols-3 rounded-lg bg-muted/80 p-1">
+                <TabsTrigger
+                  value="overview"
+                  className={cn(
+                    "rounded-md text-xs font-medium sm:text-sm",
+                    activeTab === "overview" ? "!bg-background !text-foreground shadow-xs" : "!bg-transparent text-muted-foreground",
+                  )}
+                >
                   Overview
                 </TabsTrigger>
-                <TabsTrigger value="specs" className="rounded-lg text-xs font-semibold sm:text-sm">
+                <TabsTrigger
+                  value="specs"
+                  className={cn(
+                    "rounded-md text-xs font-medium sm:text-sm",
+                    activeTab === "specs" ? "!bg-background !text-foreground shadow-xs" : "!bg-transparent text-muted-foreground",
+                  )}
+                >
                   Specs &amp; Games
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="rounded-lg text-xs font-semibold sm:text-sm">
+                <TabsTrigger
+                  value="reviews"
+                  className={cn(
+                    "rounded-md text-xs font-medium sm:text-sm",
+                    activeTab === "reviews" ? "!bg-background !text-foreground shadow-xs" : "!bg-transparent text-muted-foreground",
+                  )}
+                >
                   Reviews ({details.reviews.length})
                 </TabsTrigger>
               </TabsList>
@@ -322,9 +340,9 @@ export function ArenaDetailDialog({
                   {details.specs.map((spec) => (
                     <div
                       key={spec.label}
-                      className="rounded-2xl border border-border/80 bg-background/60 p-3"
+                      className="rounded-lg border border-border bg-background/60 p-3"
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         {spec.label}
                       </p>
                       <p className="mt-1 text-xs font-semibold leading-snug text-foreground">
@@ -336,14 +354,14 @@ export function ArenaDetailDialog({
 
                 {/* Amenities */}
                 <div>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
                     Arena amenities
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {details.amenities.map((amenity) => (
                       <span
                         key={amenity}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-medium text-foreground"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2.5 py-1 text-xs font-medium text-foreground"
                       >
                         <Sparkles size={12} className="text-primary" /> {amenity}
                       </span>
@@ -355,7 +373,7 @@ export function ArenaDetailDialog({
                 {reviewPhotos.length > 0 ? (
                   <div>
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <Camera size={13} className="text-primary" /> Photos from player reviews
                       </p>
                       <button
@@ -364,7 +382,7 @@ export function ArenaDetailDialog({
                           setPhotosOnly(true);
                           setActiveTab("reviews");
                         }}
-                        className="text-xs font-semibold text-primary hover:underline"
+                        className="text-xs font-medium text-primary hover:underline"
                       >
                         View all reviews
                       </button>
@@ -375,16 +393,16 @@ export function ArenaDetailDialog({
                           key={photo.src + index}
                           type="button"
                           onClick={() => openLightboxForSrc(photo.src)}
-                          className="group relative aspect-[1.35] overflow-hidden rounded-2xl border border-border bg-muted text-left transition hover:border-primary/60"
+                          className="group relative aspect-[1.35] overflow-hidden rounded-lg border border-border bg-muted text-left transition-colors hover:border-primary/60"
                         >
                           <div
-                            className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+                            className="absolute inset-0 bg-cover bg-center"
                             style={{ backgroundImage: `url('${photo.src}')` }}
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                           <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
-                            <p className="truncate text-[11px] font-semibold">{photo.title}</p>
-                            <p className="truncate text-[9px] text-white/75">{photo.subtitle}</p>
+                            <p className="truncate text-xs font-semibold">{photo.title}</p>
+                            <p className="truncate text-xs text-white/75">{photo.subtitle}</p>
                           </div>
                         </button>
                       ))}
@@ -394,15 +412,15 @@ export function ArenaDetailDialog({
 
                 {/* Top Review Preview */}
                 {details.reviews[0] ? (
-                  <div className="rounded-2xl border border-border/80 bg-background/60 p-4">
+                  <div className="rounded-lg border border-border bg-background/60 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Top verified review
                       </p>
                       <button
                         type="button"
                         onClick={() => setActiveTab("reviews")}
-                        className="text-xs font-semibold text-primary hover:underline"
+                        className="text-xs font-medium text-primary hover:underline"
                       >
                         All {arena.reviews} reviews
                       </button>
@@ -422,13 +440,13 @@ export function ArenaDetailDialog({
                   {details.specs.map((spec) => (
                     <div
                       key={spec.label}
-                      className="flex items-start gap-3 rounded-2xl border border-border/80 bg-background/60 p-3.5"
+                      className="flex items-start gap-3 rounded-lg border border-border bg-background/60 p-3.5"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                        <Cpu size={17} />
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                        <Cpu size={16} strokeWidth={1.75} />
                       </span>
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                        <p className="text-xs font-medium text-muted-foreground">
                           {spec.label}
                         </p>
                         <p className="mt-0.5 text-sm font-semibold text-foreground">{spec.value}</p>
@@ -438,8 +456,8 @@ export function ArenaDetailDialog({
                 </div>
 
                 {arenaConfig ? (
-                  <div className="rounded-2xl border border-border/80 bg-background/60 p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-background/60 p-4">
+                    <p className="text-xs font-medium text-muted-foreground">
                       Station floor inventory
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-2">
@@ -447,7 +465,7 @@ export function ArenaDetailDialog({
                         <span
                           key={station.id}
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+                            "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                             station.operational
                               ? "border-border bg-card text-foreground"
                               : "border-border/50 bg-muted/50 text-muted-foreground line-through",
@@ -467,23 +485,23 @@ export function ArenaDetailDialog({
                 ) : null}
 
                 <div>
-                  <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Gamepad2 size={14} className="text-primary" /> Pre-installed &amp; ready to play
                   </p>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {supportedGames.map((game) => (
                       <div
                         key={game.id}
-                        className="flex items-center gap-3 rounded-2xl border border-border/80 bg-background/60 p-2.5"
+                        className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-2.5"
                       >
-                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-muted">
+                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
                           <div
                             className="absolute inset-0 bg-cover bg-center"
                             style={{ backgroundImage: `url('${game.image}')` }}
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-heading text-sm font-bold">{game.title}</p>
+                          <p className="truncate font-heading text-sm font-semibold">{game.title}</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             {game.genre} · {game.platform}
                           </p>
@@ -496,9 +514,9 @@ export function ArenaDetailDialog({
 
               <TabsContent value="reviews" className="mt-4 space-y-4">
                 {/* Rating Summary + Breakdown */}
-                <div className="grid gap-4 rounded-2xl border border-border/80 bg-background/60 p-4 sm:grid-cols-[170px_1fr] sm:items-center">
-                  <div className="text-center sm:border-r sm:border-border/70 sm:pr-4">
-                    <p className="font-heading text-4xl font-bold text-foreground">
+                <div className="grid gap-4 rounded-lg border border-border bg-background/60 p-4 sm:grid-cols-[170px_1fr] sm:items-center">
+                  <div className="text-center sm:border-r sm:border-border sm:pr-4">
+                    <p className="font-heading text-4xl font-semibold tabular-nums text-foreground">
                       {arena.rating}
                     </p>
                     <div className="mt-1 flex items-center justify-center gap-1 text-primary">
@@ -513,7 +531,7 @@ export function ArenaDetailDialog({
                   <div className="space-y-1.5">
                     {details.ratingBreakdown.map((row) => (
                       <div key={row.stars} className="flex items-center gap-2.5 text-xs">
-                        <span className="w-8 shrink-0 font-semibold text-muted-foreground">
+                        <span className="w-8 shrink-0 font-mono font-medium tabular-nums text-muted-foreground">
                           {row.stars}★
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
@@ -522,7 +540,7 @@ export function ArenaDetailDialog({
                             style={{ width: `${row.percent}%` }}
                           />
                         </div>
-                        <span className="w-9 shrink-0 text-right text-muted-foreground">
+                        <span className="w-9 shrink-0 text-right font-mono tabular-nums text-muted-foreground">
                           {row.percent}%
                         </span>
                       </div>
@@ -532,7 +550,7 @@ export function ArenaDetailDialog({
 
                 {/* Review Filters */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Showing {visibleReviews.length} featured player review{visibleReviews.length === 1 ? "" : "s"}
                   </p>
                   <button
@@ -543,10 +561,10 @@ export function ArenaDetailDialog({
                       setPhotosOnly((current) => !current);
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                       photosOnly
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background/70 text-foreground hover:border-primary/40",
+                        : "border-border bg-background/70 text-foreground hover:border-foreground/25",
                     )}
                   >
                     <Camera size={13} /> With photos only ({details.reviews.filter((r) => (r.images?.length ?? 0) > 0).length})
@@ -567,11 +585,11 @@ export function ArenaDetailDialog({
                     return (
                       <article
                         key={review.id}
-                        className="rounded-2xl border border-border/80 bg-background/60 p-4"
+                        className="rounded-lg border border-border bg-background/60 p-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex items-center gap-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 font-heading text-xs font-bold text-primary">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted font-heading text-xs font-semibold text-foreground">
                               {initials}
                             </span>
                             <div>
@@ -579,16 +597,16 @@ export function ArenaDetailDialog({
                                 <p className="text-sm font-semibold text-foreground">
                                   {review.author}
                                 </p>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                  <CheckCircle2 size={10} /> Verified
+                                <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                  <CheckCircle2 size={11} /> Verified
                                 </span>
                               </div>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {review.station} · {review.date}
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-0.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-semibold">
+                          <div className="flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 font-mono text-xs font-medium tabular-nums">
                             <Star size={12} className="fill-primary text-primary" /> {review.rating}.0
                           </div>
                         </div>
@@ -605,13 +623,13 @@ export function ArenaDetailDialog({
                                 type="button"
                                 onClick={() => openLightboxForSrc(imgSrc)}
                                 aria-label={`View review photo ${idx + 1} by ${review.author}`}
-                                className="group relative h-20 w-28 overflow-hidden rounded-xl border border-border transition hover:border-primary"
+                                className="group relative h-20 w-28 overflow-hidden rounded-lg border border-border transition-colors hover:border-primary"
                               >
                                 <div
-                                  className="absolute inset-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
+                                  className="absolute inset-0 bg-cover bg-center"
                                   style={{ backgroundImage: `url('${imgSrc}')` }}
                                 />
-                                <span className="absolute right-1.5 bottom-1.5 grid size-5 place-items-center rounded-full bg-black/65 text-white opacity-90">
+                                <span className="absolute right-1.5 bottom-1.5 grid size-5 place-items-center rounded bg-black/65 text-white">
                                   <Expand size={10} />
                                 </span>
                               </button>
@@ -619,14 +637,14 @@ export function ArenaDetailDialog({
                           </div>
                         ) : null}
 
-                        <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5">
-                          <span className="text-[11px] text-muted-foreground">{review.handle}</span>
+                        <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
+                          <span className="font-mono text-xs text-muted-foreground">{review.handle}</span>
                           <button
                             type="button"
                             onClick={() => toggleHelpful(review.id)}
                             aria-pressed={markedHelpful}
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition",
+                              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
                               markedHelpful
                                 ? "border-primary/40 bg-primary/10 text-primary"
                                 : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -649,13 +667,13 @@ export function ArenaDetailDialog({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md sm:px-6">
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="font-heading text-xl font-bold text-primary">
+              <span className="font-mono text-xl font-semibold tabular-nums text-primary">
                 {formatINR(arena.price)}
               </span>
               <span className="text-xs text-muted-foreground">/ hr per station</span>
             </div>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#b8ff32]" />
+              <span className="size-1.5 rounded-full bg-[#4BB883]" />
               {arena.availability} · Instant confirmation
             </p>
           </div>
@@ -665,7 +683,7 @@ export function ArenaDetailDialog({
               type="button"
               variant="outline"
               onClick={() => handleOpenChange(false)}
-              className="h-10 rounded-xl border-border px-4 text-xs font-semibold sm:text-sm"
+              className="h-9 rounded-lg border-border px-4 text-xs font-medium sm:text-sm"
             >
               Close
             </Button>
@@ -676,9 +694,9 @@ export function ArenaDetailDialog({
                 handleOpenChange(false);
                 onBook(arena);
               }}
-              className="h-10 rounded-xl px-5 text-xs font-bold sm:text-sm"
+              className="h-9 rounded-lg px-5 text-xs font-semibold sm:text-sm"
             >
-              Book a station <ArrowRight size={15} />
+              Book a station <ArrowRight size={15} strokeWidth={1.75} />
             </Button>
           </div>
         </div>

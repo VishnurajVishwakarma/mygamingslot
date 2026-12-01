@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import { CalendarDays, CheckCircle2, CreditCard, Gamepad2, MapPin, ShieldCheck, TicketCheck } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, CreditCard, Gamepad2, MapPin, RefreshCw, ShieldCheck, TicketCheck, WalletCards } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
 import {
@@ -96,8 +96,21 @@ function toBookingTicketDetails(booking: Booking): BookingPassDetails {
 
 export function BookingsPage() {
   const router = useRouter();
-  const { selectedArenaId, selectArena: selectArenaContext, balance, bookings, createBooking, cancelBooking, notify } = useNexus();
-  const [selectedGameId, setSelectedGameId] = useState("valorant");
+  const searchParams = useSearchParams();
+  const { selectedArenaId, selectArena: selectArenaContext, balance, topUp, bookings, createBooking, cancelBooking, notify } = useNexus();
+  const gameParam = searchParams.get("game");
+  const arenaParam = searchParams.get("arena");
+  const [selectedGameId, setSelectedGameId] = useState(() => {
+    if (gameParam && bookingGames.some((game) => game.id === gameParam)) return gameParam;
+    if (arenaParam) {
+      const targetArena = arenas.find((item) => item.id === arenaParam);
+      if (targetArena) {
+        const matchGame = bookingGames.find((game) => targetArena.supportedGameIds.includes(game.id) && targetArena.platforms.includes(game.platform));
+        if (matchGame) return matchGame.id;
+      }
+    }
+    return "valorant";
+  });
   const [selectedDate, setSelectedDate] = useState(() => getLocalDateKey(new Date()));
   const [requestedStartMinute, setRequestedStartMinute] = useState(20 * 60);
   const [durationMinutes, setDurationMinutes] = useState(120);
@@ -108,16 +121,26 @@ export function BookingsPage() {
   const [availabilityNow, setAvailabilityNow] = useState(() => new Date());
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [holdSecondsLeft, setHoldSecondsLeft] = useState(300);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
   const [confirmationStatus, setConfirmationStatus] = useState<BookingConfirmationState>("idle");
   const [confirmationRun, setConfirmationRun] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [useWallet, setUseWallet] = useState(false);
+  const [userPickedArena, setUserPickedArena] = useState(false);
   const [bookingTab, setBookingTab] = useState("book");
   const submitLock = useRef(false);
   const bookingTimeout = useRef<number | null>(null);
   const motionIntensity = useExperienceStore((state) => state.animationIntensity);
+
+  useEffect(() => {
+    if (!checkoutOpen) return;
+    const timer = window.setInterval(() => {
+      setHoldSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [checkoutOpen]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setAvailabilityNow(new Date()), 60_000);
@@ -130,7 +153,8 @@ export function BookingsPage() {
     () => arenas.filter((arena) => arena.platforms.includes(selectedGame.platform) && arena.supportedGameIds.includes(selectedGame.id)),
     [selectedGame.id, selectedGame.platform],
   );
-  const arena = compatibleArenas.find((item) => item.id === selectedArenaId) ?? compatibleArenas[0] ?? arenas[0];
+  const activeArenaId = !userPickedArena && arenaParam && compatibleArenas.some((item) => item.id === arenaParam) ? arenaParam : selectedArenaId;
+  const arena = compatibleArenas.find((item) => item.id === activeArenaId) ?? compatibleArenas[0] ?? arenas[0];
   const arenaConfig = getBookingArenaConfig(arena.id);
   const settings = arenaConfig.settings;
   const localReservationBlocks = useMemo(() => {
@@ -239,6 +263,7 @@ export function BookingsPage() {
   function selectGame(gameId: string) {
     const game = bookingGames.find((item) => item.id === gameId) ?? bookingGames[0];
     const firstArena = arenas.find((item) => item.platforms.includes(game.platform) && item.supportedGameIds.includes(game.id));
+    setUserPickedArena(true);
     setSelectedGameId(game.id);
     if (firstArena) selectArenaContext(firstArena.id);
     setRequestedStationIds([]);
@@ -250,6 +275,7 @@ export function BookingsPage() {
   function selectArena(nextArenaId: string) {
     const nextArena = compatibleArenas.find((item) => item.id === nextArenaId);
     if (!nextArena) return;
+    setUserPickedArena(true);
     selectArenaContext(nextArena.id);
     setRequestedStationIds([]);
     setRequestedStartMinute(20 * 60);
@@ -306,12 +332,32 @@ export function BookingsPage() {
       return;
     }
     setUseWallet(balance >= total);
+    setHoldSecondsLeft(300);
     setCheckoutOpen(true);
     triggerCustomerFeedback("checkout-open");
   }
 
+  function refreshHold() {
+    setAvailabilityNow(new Date());
+    setHoldSecondsLeft(300);
+    triggerCustomerFeedback("select");
+    notify("Availability refreshed and 5:00 slot hold renewed.");
+  }
+
   function confirmBooking() {
     if (submitLock.current) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setCheckoutOpen(false);
+      setBookingNotice("You appear offline. Reconnect to confirm your demo reservation.");
+      setConfirmationStatus("failed");
+      setConfirmationRun((run) => run + 1);
+      setConfirmationOpen(true);
+      return;
+    }
+    if (holdSecondsLeft <= 0) {
+      setBookingNotice("Your temporary slot hold expired. Refresh availability to continue.");
+      return;
+    }
     if (!isStartAvailable || !selectionComplete || !selectedStations.every((station) => availableStationIds.has(station.id))) {
       setCheckoutOpen(false);
       setBookingNotice("Availability changed before confirmation. Select an open time and stations again.");
@@ -367,20 +413,20 @@ export function BookingsPage() {
   return (
     <div>
       <PageIntro
-        eyebrow="Lock in your session"
-        title="Your next game starts here"
-        description="Choose a game, find a compatible arena and place your session on its live timeline."
+        eyebrow="Station reservations"
+        title="Book a gaming slot"
+        description="Choose a game, select a compatible arena and lock in your session window"
         action={
-          <Button type="button" variant="outline" onClick={() => router.push("/explore")} className="h-10 w-fit rounded-xl border-border bg-card text-foreground hover:bg-muted">
-            <MapPin size={16} /> Browse arenas
+          <Button type="button" variant="outline" onClick={() => router.push("/explore")} className="h-9 w-fit rounded-lg border-border bg-card text-sm text-foreground hover:bg-muted">
+            <MapPin size={16} strokeWidth={1.75} /> Browse arenas
           </Button>
         }
       />
 
       <Tabs value={bookingTab} onValueChange={(value) => { setBookingTab(value); triggerCustomerFeedback("select"); }} className="w-full">
-        <TabsList className="mb-5 grid h-auto min-h-12 w-full max-w-md grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
-          <TabsTrigger value="book" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><Gamepad2 size={16} /> Book a station</TabsTrigger>
-          <TabsTrigger value="history" className="h-10 rounded-xl text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><CalendarDays size={16} /> My bookings</TabsTrigger>
+        <TabsList className="mb-5 grid h-auto min-h-11 w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1">
+          <TabsTrigger value="book" className="h-9 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><Gamepad2 size={16} strokeWidth={1.75} /> Book a station</TabsTrigger>
+          <TabsTrigger value="history" className="h-9 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><CalendarDays size={16} strokeWidth={1.75} /> My bookings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="book" className="mt-0">
@@ -423,47 +469,64 @@ export function BookingsPage() {
               </div>
 
               <div className="xl:col-span-2">
-                <Card className="rounded-[22px] border-border bg-card p-4 ring-0 sm:p-5">
+                <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
                   <div className="mb-4 flex items-center gap-3">
-                    <span className="grid size-8 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">07</span>
+                    <span className="grid size-8 place-items-center rounded-lg bg-primary font-mono text-xs font-semibold tabular-nums text-primary-foreground">07</span>
                     <div>
-                      <h2 className="font-heading text-base font-semibold">Review & confirm</h2>
+                      <h2 className="font-heading text-base font-semibold">Review &amp; confirm</h2>
                       <p className="text-xs text-muted-foreground">Check your session and payment before reserving</p>
                     </div>
                   </div>
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(250px,.8fr)_minmax(220px,.7fr)] lg:items-center">
-                    <div className="flex min-w-0 gap-3 rounded-2xl border border-border bg-background/45 p-3">
-                      <ArenaImage src={arena.image} alt="" className="size-[76px] shrink-0 rounded-xl" />
-                      <div className="min-w-0 py-1">
-                        <p className="truncate font-heading text-sm font-bold">{arena.name}</p>
-                        <p className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground"><MapPin size={11} aria-hidden="true" />{arena.neighborhood}</p>
-                        <p className="mt-1 truncate text-[10px] font-medium text-foreground/80">{selectedGame.title} · {selectedStations.map((station) => station.name).join(" + ") || "Select stations"}</p>
+                    <div className="flex min-w-0 gap-3 rounded-lg border border-border bg-background/45 p-3">
+                      <ArenaImage src={arena.image} alt="" className="size-20 shrink-0 rounded-lg" />
+                      <div className="min-w-0 py-0.5">
+                        <p className="truncate font-heading text-sm font-semibold">{arena.name}</p>
+                        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} strokeWidth={1.75} aria-hidden="true" />{arena.neighborhood}</p>
+                        <p className="mt-1 truncate text-xs font-medium text-foreground/85">{selectedGame.title} · {selectedStations.map((station) => station.name).join(" + ") || "Select stations"}</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl border border-border bg-background/45 p-3 text-xs">
-                      <div><p className="text-[9px] uppercase tracking-wide text-muted-foreground">Play window</p><p className="mt-1 font-semibold">{formatDateLabel(selectedDate)}</p><p className="mt-0.5 font-semibold tabular-nums">{formatTime(selectedStartMinute)} – {formatTime(selectedStartMinute + durationMinutes)}</p></div>
-                      <div><p className="text-[9px] uppercase tracking-wide text-muted-foreground">Duration</p><p className="mt-1 font-semibold">{formatDuration(durationMinutes)}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{stationCount} station{stationCount === 1 ? "" : "s"}</p></div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg border border-border bg-background/45 p-3 text-xs">
+                      <div><p className="text-xs text-muted-foreground">Play window</p><p className="mt-1 font-semibold">{formatDateLabel(selectedDate)}</p><p className="mt-0.5 font-mono font-semibold tabular-nums">{formatTime(selectedStartMinute)} – {formatTime(selectedStartMinute + durationMinutes)}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Duration</p><p className="mt-1 font-semibold">{formatDuration(durationMinutes)}</p><p className="mt-0.5 text-xs text-muted-foreground">{stationCount} station{stationCount === 1 ? "" : "s"}</p></div>
                     </div>
-                    <div className="rounded-2xl border border-border bg-background/45 p-3">
+                    <div className="rounded-lg border border-border bg-background/45 p-3">
                       <div className="space-y-1.5 text-xs">
-                        <div className="flex justify-between text-muted-foreground"><span>{formatINR(arena.price)}/hr × {formatDuration(durationMinutes)} × {stationCount}</span><span>{subtotal}</span></div>
-                        <div className="flex justify-between text-muted-foreground"><span>Member discount</span><span className="text-primary">−{savings}</span></div>
+                        <div className="flex justify-between text-muted-foreground"><span>{formatINR(arena.price)}/hr × {formatDuration(durationMinutes)} × {stationCount}</span><span className="font-mono tabular-nums">{subtotal}</span></div>
+                        <div className="flex justify-between text-muted-foreground"><span>Member discount</span><span className="font-mono tabular-nums text-primary">−{savings}</span></div>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2.5">
                         <span className="text-xs font-semibold">Total</span>
-                        <motion.span key={price.totalPaise} initial={{ opacity: 0.5, y: 2 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.15, motionIntensity) }} className="font-heading text-xl font-bold text-primary">{formatINR(price.totalPaise / 100)}</motion.span>
+                        <motion.span key={price.totalPaise} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: motionDuration(0.15, motionIntensity) }} className="font-heading text-xl font-semibold tabular-nums text-primary">{formatINR(price.totalPaise / 100)}</motion.span>
                       </div>
                     </div>
                   </div>
-                  {bookingNotice ? <p className="mt-3 text-xs text-[#BD7955]" role="status">{bookingNotice}</p> : null}
+                  {bookingNotice ? <p className="mt-3 text-xs text-primary" role="status">{bookingNotice}</p> : null}
                   <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground"><ShieldCheck size={13} className="text-primary" aria-hidden="true" /> Mock availability updates from each station’s interval schedule.</p>
-                    <Button type="button" disabled={!isStartAvailable || !selectionComplete} onClick={openCheckout} className="h-12 w-full rounded-xl text-sm font-bold sm:w-auto sm:min-w-56">
-                      Continue to checkout <CreditCard size={16} />
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck size={14} strokeWidth={1.75} className="text-primary" aria-hidden="true" /> Demo availability updates from each station’s interval schedule</p>
+                    <Button type="button" disabled={!isStartAvailable || !selectionComplete} onClick={openCheckout} className="h-11 w-full rounded-lg text-sm font-semibold sm:w-auto sm:min-w-52">
+                      Continue to checkout <CreditCard size={16} strokeWidth={1.75} />
                     </Button>
                   </div>
                 </Card>
               </div>
+              {isStartAvailable && selectionComplete ? (
+                <div className="xl:col-span-2 sticky bottom-[68px] z-30 lg:bottom-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/35 bg-card/95 px-4 py-3 shadow-lg backdrop-blur-md">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs text-muted-foreground">
+                        {arena.name} · {formatDateLabel(selectedDate)} · <span className="font-mono text-foreground">{formatTime(selectedStartMinute)}–{formatTime(selectedStartMinute + durationMinutes)}</span>
+                      </p>
+                      <p className="mt-0.5 truncate text-xs font-medium text-foreground">
+                        {selectedStations.map((station) => station.name).join(" + ")} · <span className="font-mono font-semibold text-primary">{formatINR(price.totalPaise / 100)}</span>
+                      </p>
+                    </div>
+                    <Button type="button" onClick={openCheckout} className="h-9 shrink-0 rounded-lg px-4 text-xs font-semibold sm:text-sm">
+                      Hold &amp; pay {formatINR(price.totalPaise / 100)}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <EmptyState title="No arenas support this game" description="Choose another game to continue booking." action={<Button onClick={() => router.push("/explore")} className="mt-4 h-10 rounded-xl">Explore arenas</Button>} />
@@ -481,47 +544,90 @@ export function BookingsPage() {
       </Tabs>
 
       <Dialog open={checkoutOpen} onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
-        <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[24px] border border-border bg-card p-0 sm:max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-border bg-card p-0 sm:max-w-md">
           <div className="p-5 sm:p-6">
             <DialogHeader>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Almost game time</p>
-              <DialogTitle className="font-heading text-2xl font-bold">Review your booking</DialogTitle>
-              <DialogDescription>This local demo uses mock availability and simulated wallet checkout.</DialogDescription>
+              <div className="flex items-center justify-between gap-2 pr-8">
+                <p className="text-xs font-medium text-primary">Checkout</p>
+                <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums ${holdSecondsLeft <= 0 ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-border bg-background text-muted-foreground"}`}>
+                  <Clock3 size={12} aria-hidden="true" />
+                  {holdSecondsLeft > 0
+                    ? `Hold ${String(Math.floor(holdSecondsLeft / 60)).padStart(2, "0")}:${String(holdSecondsLeft % 60).padStart(2, "0")}`
+                    : "Hold expired"}
+                </span>
+              </div>
+              <DialogTitle className="font-heading text-xl font-semibold">Review your booking</DialogTitle>
+              <DialogDescription>This local demo uses simulated availability and wallet checkout</DialogDescription>
             </DialogHeader>
-            <div className="mt-5 flex gap-3 rounded-2xl border border-border bg-background/50 p-3">
-              <ArenaImage src={arena.image} alt="" className="size-[74px] shrink-0 rounded-xl" />
-              <div className="min-w-0 py-1">
+            {holdSecondsLeft <= 0 ? (
+              <div role="alert" className="mt-4 flex flex-col gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-xs">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle size={15} className="mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold text-foreground">Your 5-minute slot hold expired</p>
+                    <p className="mt-0.5 text-muted-foreground">Refresh station availability to re-hold this window before confirming.</p>
+                  </div>
+                </div>
+                <Button type="button" size="sm" variant="outline" onClick={refreshHold} className="h-8 w-fit gap-1.5 rounded-lg border-border bg-card text-xs">
+                  <RefreshCw size={12} aria-hidden="true" /> Re-hold slot (05:00)
+                </Button>
+              </div>
+            ) : null}
+            <div className="mt-5 flex gap-3 rounded-xl border border-border bg-background/50 p-3">
+              <ArenaImage src={arena.image} alt="" className="size-20 shrink-0 rounded-lg" />
+              <div className="min-w-0 py-0.5">
                 <p className="truncate font-heading text-sm font-semibold">{arena.name}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{selectedGame.title} · {formatDateLabel(selectedDate)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{formatTime(selectedStartMinute)}–{formatTime(selectedStartMinute + durationMinutes)} · {formatDuration(durationMinutes)}</p>
+                <p className="mt-1 font-mono text-xs tabular-nums text-muted-foreground">{formatTime(selectedStartMinute)}–{formatTime(selectedStartMinute + durationMinutes)} · {formatDuration(durationMinutes)}</p>
                 <p className="mt-1 truncate text-xs text-muted-foreground">{selectedStations.map((station) => station.name).join(" + ")}</p>
               </div>
             </div>
-            <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment method</p>
+            <p className="mb-2 mt-5 text-xs font-medium text-muted-foreground">Payment method</p>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={useWallet} onClick={() => { setUseWallet(true); triggerCustomerFeedback("payment-select"); }} disabled={balance < total} className={`min-h-[70px] rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+              <button type="button" aria-pressed={useWallet} onClick={() => { setUseWallet(true); triggerCustomerFeedback("payment-select"); }} disabled={balance < total} className={`min-h-[70px] rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
                 <span className="flex items-center justify-between text-xs font-semibold">mygamingslot Wallet {useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
-                <span className="mt-1 block text-[11px] text-muted-foreground">{formatINR(balance)} available</span>
+                <span className="mt-1 block font-mono text-xs tabular-nums text-muted-foreground">{formatINR(balance)} available</span>
               </button>
-              <button type="button" aria-pressed={!useWallet} onClick={() => { setUseWallet(false); triggerCustomerFeedback("payment-select"); }} className={`min-h-[70px] rounded-xl border p-3 text-left transition ${!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+              <button type="button" aria-pressed={!useWallet} onClick={() => { setUseWallet(false); triggerCustomerFeedback("payment-select"); }} className={`min-h-[70px] rounded-lg border p-3 text-left transition-colors ${!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
                 <span className="flex items-center justify-between text-xs font-semibold">Pay at arena {!useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
-                <span className="mt-1 block text-[11px] text-muted-foreground">Pay on arrival</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Pay on arrival</span>
               </button>
             </div>
+            {balance < total ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-3 text-xs">
+                <span className="text-muted-foreground">
+                  Wallet is short by <strong className="font-mono text-foreground">{formatINR(total - balance)}</strong>
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const shortfall = total - balance;
+                    topUp(shortfall);
+                    setUseWallet(true);
+                    triggerCustomerFeedback("wallet-topup-success");
+                  }}
+                  className="h-8 gap-1.5 rounded-lg border-primary/40 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/15"
+                >
+                  <WalletCards size={13} aria-hidden="true" /> Add {formatINR(total - balance)} &amp; use Wallet
+                </Button>
+              </div>
+            ) : null}
             <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
               <span className="text-sm font-medium text-muted-foreground">Amount due</span>
-              <span className="font-heading text-2xl font-bold text-primary">{formatINR(total)}</span>
+              <span className="font-heading text-2xl font-semibold tabular-nums text-primary">{formatINR(total)}</span>
             </div>
           </div>
           <DialogFooter className="mx-0 mb-0 border-border bg-background/40 p-4 sm:px-6">
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => { triggerCustomerFeedback("modal-dismiss"); setCheckoutOpen(false); }} className="h-11 rounded-xl border-border bg-card">Back</Button>
-            <Button type="button" disabled={isSubmitting} onClick={confirmBooking} className="h-11 rounded-xl font-bold">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> Reserving…</> : <><CheckCircle2 size={16} /> Confirm booking</>}</Button>
+            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => { triggerCustomerFeedback("modal-dismiss"); setCheckoutOpen(false); }} className="h-10 rounded-lg border-border bg-card">Back</Button>
+            <Button type="button" disabled={isSubmitting || holdSecondsLeft <= 0} onClick={confirmBooking} className="h-10 rounded-lg font-semibold">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> Reserving…</> : <><CheckCircle2 size={16} strokeWidth={1.75} /> Confirm booking</>}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={Boolean(selectedTicketBooking)} onOpenChange={(open) => { if (!open) setSelectedTicketId(null); }}>
-        <DialogContent className="max-h-[calc(100dvh-20px)] w-[calc(100vw-20px)] max-w-[760px] overflow-y-auto rounded-[26px] border border-[#355760] bg-[#183B45] p-3.5 text-[#F5F1E9] shadow-[0_28px_100px_rgba(5,22,27,.65)] sm:max-w-[760px] sm:p-5">
+        <DialogContent className="max-h-[calc(100dvh-20px)] w-[calc(100vw-20px)] max-w-[760px] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-2xl sm:max-w-[760px] sm:p-5">
           <DialogHeader className="sr-only">
             <DialogTitle>Your Gaming Ticket</DialogTitle>
             <DialogDescription>Booking details and check-in information.</DialogDescription>
@@ -582,30 +688,30 @@ function BookingList({ title, bookings: items, icon, emptyTitle, emptyText, onVi
   const router = useRouter();
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2">{icon}<h2 className="font-heading text-lg font-semibold">{title}</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{items.length}</span></div>
+      <div className="mb-3 flex items-center gap-2">{icon}<h2 className="font-heading text-lg font-semibold">{title}</h2><span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">{items.length}</span></div>
       <div className="space-y-3">
         {items.length ? items.map((booking) => (
-          <Card key={booking.id} className="rounded-2xl border-border bg-card p-3 ring-0 sm:p-4">
+          <Card key={booking.id} className="rounded-xl border-border bg-card p-3 ring-0 sm:p-4">
             <div className="flex min-w-0 gap-3 sm:gap-4">
-              <ArenaImage src={arenas.find((item) => item.id === booking.arenaId)?.image ?? arenas[0].image} alt={booking.arenaName} className="h-[94px] w-[110px] shrink-0 rounded-xl sm:h-[110px] sm:w-[145px]" />
+              <ArenaImage src={arenas.find((item) => item.id === booking.arenaId)?.image ?? arenas[0].image} alt={booking.arenaName} className="h-24 w-28 shrink-0 rounded-lg sm:h-28 sm:w-36" />
               <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                 <div>
                   <p className="truncate font-heading text-sm font-semibold sm:text-base">{booking.arenaName}</p>
-                  <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs"><MapPin size={12} /> {booking.neighborhood}</p>
-                  <p className="mt-2 text-[11px] font-medium text-foreground/80">{booking.date} · {booking.time} · {formatDuration(booking.durationMinutes ?? Math.round(booking.duration * 60))}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} strokeWidth={1.75} /> {booking.neighborhood}</p>
+                  <p className="mt-2 text-xs font-medium text-foreground/85">{booking.date} · {booking.time} · {formatDuration(booking.durationMinutes ?? Math.round(booking.duration * 60))}</p>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] text-muted-foreground">{booking.station}</span>
-                  <span className="shrink-0 font-heading text-sm font-bold text-primary">{formatINR(booking.total)}</span>
+                  <span className="truncate text-xs text-muted-foreground">{booking.station}</span>
+                  <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-primary">{formatINR(booking.total)}</span>
                 </div>
               </div>
             </div>
-            <Button type="button" variant="outline" onClick={() => onViewTicket(booking)} className="mt-3 h-10 w-full rounded-xl border-border bg-background/45 text-xs font-semibold hover:bg-muted">
-              View digital ticket <TicketCheck size={14} />
+            <Button type="button" variant="outline" onClick={() => onViewTicket(booking)} className="mt-3 h-9 w-full rounded-lg border-border bg-background/45 text-xs font-medium hover:bg-muted">
+              View digital ticket <TicketCheck size={14} strokeWidth={1.75} />
             </Button>
           </Card>
         )) : (
-          <EmptyState title={emptyTitle} description={emptyText} action={<Button onClick={() => router.push("/explore")} className="mt-4 h-10 rounded-xl">Explore arenas</Button>} />
+          <EmptyState title={emptyTitle} description={emptyText} action={<Button onClick={() => router.push("/explore")} className="mt-4 h-9 rounded-lg">Explore arenas</Button>} />
         )}
       </div>
     </section>

@@ -6,7 +6,7 @@ import { StudioProvider } from "@/components/studio/studio-provider";
 import { StudioShell } from "@/components/studio/studio-shell";
 
 export const metadata: Metadata = {
-  title: { default: "mygamingslot Studio", template: "%s · mygamingslot Studio" },
+  title: { default: "Business overview", template: "%s · mygamingslot Studio" },
   description: "The operating workspace for mygamingslot gaming venues.",
 };
 

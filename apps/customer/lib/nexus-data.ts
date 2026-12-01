@@ -128,23 +128,31 @@ export const categories: {
 
 export const gameLibrary = [
   {
+    id: "valorant",
     title: "Valorant",
     platform: "PC · Tactical shooter",
+    spec: "240Hz · Low ping",
     image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=720&q=82",
   },
   {
+    id: "fc26",
     title: "EA SPORTS FC 26",
     platform: "PS5 · Sports",
+    spec: "4K 120Hz · DualSense",
     image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=720&q=82",
   },
   {
+    id: "call-of-duty",
     title: "Call of Duty",
     platform: "PC · Action",
+    spec: "RTX 4080 · 240Hz",
     image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=720&q=82",
   },
   {
+    id: "gran-turismo",
     title: "Gran Turismo 7",
     platform: "PS5 · Racing",
+    spec: "4K OLED · 120fps",
     image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=720&q=82",
   },
 ];

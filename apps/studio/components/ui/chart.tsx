@@ -38,6 +38,8 @@ function useChart() {
   return context
 }
 
+const emptySubscribe = () => () => {}
+
 function ChartContainer({
   id,
   className,
@@ -57,10 +59,40 @@ function ChartContainer({
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const [measured, setMeasured] = React.useState<{ width: number; height: number } | null>(null)
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+
+  React.useEffect(() => {
+    const node = containerRef.current
+    if (!node) return
+    const update = () => {
+      const rect = node.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        setMeasured((prev) =>
+          prev && prev.width === Math.round(rect.width) && prev.height === Math.round(rect.height)
+            ? prev
+            : { width: Math.round(rect.width), height: Math.round(rect.height) }
+        )
+      }
+    }
+    update()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const resolvedDimension = measured ?? initialDimension
 
   return (
     <ChartContext.Provider value={{ config }}>
       <div
+        ref={containerRef}
         data-slot="chart"
         data-chart={chartId}
         className={cn(
@@ -70,11 +102,23 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
-        >
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
+        {mounted ? (
+          <RechartsPrimitive.ResponsiveContainer
+            width="100%"
+            height="100%"
+            minWidth={0}
+            initialDimension={resolvedDimension}
+          >
+            {children}
+          </RechartsPrimitive.ResponsiveContainer>
+        ) : (
+          <div className="flex h-full w-full flex-col justify-between px-4 py-5" aria-hidden="true">
+            <div className="h-px w-full border-t border-dashed border-studio-border/60" />
+            <div className="h-px w-full border-t border-dashed border-studio-border/60" />
+            <div className="h-px w-full border-t border-dashed border-studio-border/60" />
+            <div className="h-px w-full border-t border-studio-border/80" />
+          </div>
+        )}
       </div>
     </ChartContext.Provider>
   )

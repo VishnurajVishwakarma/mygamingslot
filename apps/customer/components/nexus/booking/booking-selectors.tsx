@@ -14,7 +14,7 @@ function SectionHeading({ number, title, detail, action }: { number: string; tit
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">{number}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary font-mono text-xs font-semibold tabular-nums text-primary-foreground">{number}</span>
         <div className="min-w-0">
           <h2 className="font-heading text-base font-semibold">{title}</h2>
           <p className="text-xs text-muted-foreground">{detail}</p>
@@ -28,7 +28,7 @@ function SectionHeading({ number, title, detail, action }: { number: string; tit
 export function GameSelector({ games, selectedGameId, onSelect }: { games: GamingGame[]; selectedGameId: string; onSelect: (game: GamingGame) => void }) {
   const reducedMotion = useReducedMotion();
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="01" title="Choose your game" detail="Pick your next match to see compatible arenas" />
       <div aria-label="Choose a game" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {games.map((game) => {
@@ -41,15 +41,15 @@ export function GameSelector({ games, selectedGameId, onSelect }: { games: Gamin
               aria-pressed={selected}
               onClick={() => onSelect(game)}
               whileTap={reducedMotion ? undefined : { scale: 0.98 }}
-              className={`group relative min-w-[172px] overflow-hidden rounded-2xl border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-w-[188px] ${selected ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"}`}
+              className={`group relative min-w-[176px] overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-w-[192px] ${selected ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-foreground/25"}`}
             >
               <ArenaImage src={game.image} alt="" className="aspect-[1.55] w-full" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-                <p className="truncate font-heading text-sm font-bold">{game.title}</p>
-                <p className="mt-1 truncate text-[10px] text-white/75">{game.genre} · {game.platform}</p>
+                <p className="truncate font-heading text-sm font-semibold">{game.title}</p>
+                <p className="mt-0.5 truncate text-xs text-white/75">{game.genre} · {game.platform}</p>
               </div>
-              <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full border border-white/25 bg-black/40 text-white">
+              <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-md border border-white/20 bg-black/50 text-white">
                 {selected ? <Check size={14} className="text-primary" aria-hidden="true" /> : <Gamepad2 size={13} aria-hidden="true" />}
               </span>
             </motion.button>
@@ -63,7 +63,7 @@ export function GameSelector({ games, selectedGameId, onSelect }: { games: Gamin
 export function ArenaSelector({ arenas, selectedArenaId, onSelect }: { arenas: Arena[]; selectedArenaId: string; onSelect: (arena: Arena) => void }) {
   const reducedMotion = useReducedMotion();
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="02" title="Choose your arena" detail={`${arenas.length} arena${arenas.length === 1 ? "" : "s"} support this game`} />
       {arenas.length ? (
         <div aria-label="Compatible arenas" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -77,19 +77,19 @@ export function ArenaSelector({ arenas, selectedArenaId, onSelect }: { arenas: A
                 aria-pressed={selected}
                 onClick={() => onSelect(arena)}
                 whileTap={reducedMotion ? undefined : { scale: 0.985 }}
-                className={`group relative min-w-[222px] flex-1 overflow-hidden rounded-2xl border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${selected ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"}`}
+                className={`group relative min-w-[228px] flex-1 overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${selected ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-foreground/25"}`}
               >
                 <ArenaImage src={arena.image} alt="" overlay className="aspect-[1.9]" />
-                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2 py-1 text-[10px] font-semibold text-white">
-                  <Star size={11} className="fill-[#D39B79] text-[#D39B79]" aria-hidden="true" /> {arena.rating}
+                <div className="absolute right-2 top-2 flex items-center gap-1 rounded-md border border-white/20 bg-black/55 px-2 py-0.5 text-xs font-medium tabular-nums text-white">
+                  <Star size={11} className="fill-primary text-primary" aria-hidden="true" /> {arena.rating}
                 </div>
-                {selected ? <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check size={14} aria-hidden="true" /></span> : null}
+                {selected ? <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-md bg-primary text-primary-foreground"><Check size={14} aria-hidden="true" /></span> : null}
                 <div className="p-3">
                   <p className="truncate font-heading text-sm font-semibold">{arena.name}</p>
-                  <p className="mt-1 flex items-center gap-1 truncate text-[10px] text-muted-foreground"><MapPin size={11} aria-hidden="true" />{arena.neighborhood}</p>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[10px]">
+                  <p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin size={12} aria-hidden="true" />{arena.neighborhood}</p>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                     <span className="truncate text-muted-foreground">{arena.platforms.join(" · ")} · {arena.availability}</span>
-                    <span className="shrink-0 font-semibold text-primary">From {formatINR(arena.price)}/hr</span>
+                    <span className="shrink-0 font-mono font-semibold tabular-nums text-primary">{formatINR(arena.price)}/hr</span>
                   </div>
                 </div>
               </motion.button>
@@ -97,10 +97,10 @@ export function ArenaSelector({ arenas, selectedArenaId, onSelect }: { arenas: A
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-border bg-background/40 px-4 py-7 text-center">
+        <div className="rounded-xl border border-dashed border-border bg-background/40 px-4 py-7 text-center">
           <Gamepad2 size={22} className="mx-auto text-muted-foreground" aria-hidden="true" />
           <p className="mt-2 text-sm font-semibold">No compatible arenas yet</p>
-          <p className="mt-1 text-xs text-muted-foreground">Try another game or date.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Try another game or date</p>
         </div>
       )}
     </Card>
@@ -111,9 +111,9 @@ export type BookingDateOption = { key: string; day: string; number: number; labe
 
 export function BookingDateSelector({ dates, selectedDate, onSelect }: { dates: BookingDateOption[]; selectedDate: string; onSelect: (date: string) => void }) {
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="03" title="Choose your date" detail="Availability updates with your game and arena" />
-      <div aria-label="Choose a booking date" className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div aria-label="Choose a booking date" className="grid grid-cols-7 gap-2">
         {dates.map((date) => {
           const selected = date.key === selectedDate;
           return (
@@ -121,14 +121,14 @@ export function BookingDateSelector({ dates, selectedDate, onSelect }: { dates: 
               key={date.key}
               type="button"
               disabled={!date.available}
-              aria-label={`${date.isToday ? "Today, " : ""}${date.label}${date.available ? "" : ", unavailable"}`}
               aria-pressed={selected}
               title={date.available ? date.label : "No uninterrupted session is available this day"}
               onClick={() => onSelect(date.key)}
-              className={`flex min-h-[65px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border text-xs transition disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-[74px] ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              className={`flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-[72px] ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
             >
-              <span className="truncate text-[9px] font-medium sm:text-[10px]">{date.isToday ? "Today" : date.day}</span>
-              <span className="font-heading text-base font-bold sm:text-lg">{date.number}</span>
+              <span aria-hidden="true" className="truncate text-xs font-medium">{date.isToday ? "Today" : date.day}</span>
+              <span aria-hidden="true" className="font-heading text-base font-semibold tabular-nums sm:text-lg">{date.number}</span>
+              <span className="sr-only">{date.isToday ? "Today, " : ""}{date.label}{date.available ? "" : ", unavailable"}</span>
             </button>
           );
         })}
@@ -150,8 +150,8 @@ export function PlayDurationSelector({ durationMinutes, settings, isCustom, onSe
     duration >= settings.minimumDurationMinutes && duration <= settings.maximumDurationMinutes && duration % settings.durationStepMinutes === 0,
   );
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
-      <SectionHeading number="04" title="Play duration" detail={`Choose between ${formatDuration(settings.minimumDurationMinutes)} and ${formatDuration(settings.maximumDurationMinutes)} · ${settings.durationStepMinutes}-minute increments`} />
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
+      <SectionHeading number="04" title="Play duration" detail={`Choose between ${formatDuration(settings.minimumDurationMinutes)} and ${formatDuration(settings.maximumDurationMinutes)} · ${settings.durationStepMinutes}-minute steps`} />
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         {presets.map((duration) => {
           const selected = !isCustom && duration === durationMinutes;
@@ -162,14 +162,14 @@ export function PlayDurationSelector({ durationMinutes, settings, isCustom, onSe
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(duration)}
-              whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-              className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? "border-[#BD7955] bg-[#BD7955]/12 text-[#BD7955]" : "border-border bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+              className={`h-11 rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? "border-primary bg-primary/12 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
             >
               {duration === 30 ? "30 min" : duration < 60 ? `${duration} min` : duration % 60 === 0 ? `${duration / 60} hr` : `${Math.floor(duration / 60)}.5 hr`}
             </motion.button>
           );
         })}
-        <Button type="button" variant={isCustom ? "default" : "outline"} aria-pressed={isCustom} onClick={onCustomMode} className={`h-11 rounded-xl text-xs ${isCustom ? "bg-[#BD7955] text-[#14272F] hover:bg-[#D39B79]" : "border-border bg-background/50"}`}>
+        <Button type="button" variant={isCustom ? "default" : "outline"} aria-pressed={isCustom} onClick={onCustomMode} className="h-11 rounded-lg text-xs">
           Custom
         </Button>
       </div>
@@ -185,7 +185,7 @@ export function PlayDurationSelector({ durationMinutes, settings, isCustom, onSe
             step={settings.durationStepMinutes}
             value={durationMinutes}
             onChange={(event) => onCustomChange(Number(event.target.value))}
-            className="h-10 w-28 rounded-xl border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-10 w-28 rounded-lg border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
           <span className="text-muted-foreground">min · step {settings.durationStepMinutes} min</span>
         </label>
@@ -197,10 +197,10 @@ export function PlayDurationSelector({ durationMinutes, settings, isCustom, onSe
 const stateText: Record<StationAvailabilityState, string> = {
   available: "Available",
   booked: "Booked",
-  held: "Temporarily held",
+  held: "Held",
   maintenance: "Maintenance",
-  closed: "Outside operating hours",
-  elapsed: "Time has passed",
+  closed: "Closed",
+  elapsed: "Elapsed",
   incompatible: "Incompatible",
 };
 
@@ -212,18 +212,18 @@ export function StationSelector({ stations, selectedStationIds, requiredCount, o
 }) {
   const availableCount = stations.filter((station) => station.state === "available").length;
   return (
-    <Card className="rounded-[20px] border-border bg-card p-4 ring-0 sm:p-5">
+    <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="06" title="Select your station" detail={`${requiredCount > 1 ? `Choose ${requiredCount} stations` : "Choose a station"} available for your full session`} />
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground" aria-label="Station availability legend">
-        <span className="flex items-center gap-2"><span className="size-3 rounded border border-[#44656C] bg-[#24434A]" /> Available · {availableCount}</span>
-        <span className="flex items-center gap-2"><span className="size-3 rounded bg-[#BD7955]" /> Selected · {selectedStationIds.length}/{requiredCount}</span>
-        <span className="flex items-center gap-2"><span className="size-3 rounded border border-border bg-muted/40" /> Booked / held</span>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground" aria-label="Station availability legend">
+        <span className="flex items-center gap-2"><span className="size-3 rounded border border-border bg-muted" /> Available · {availableCount}</span>
+        <span className="flex items-center gap-2"><span className="size-3 rounded bg-primary" /> Selected · {selectedStationIds.length}/{requiredCount}</span>
+        <span className="flex items-center gap-2"><span className="size-3 rounded border border-border bg-muted/40" /> Booked or held</span>
       </div>
-      <div className="rounded-2xl border border-border/80 bg-background/45 p-3 sm:p-4">
-        <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-          <Waves size={13} aria-hidden="true" /> Screen & play area
+      <div className="rounded-xl border border-border bg-background/45 p-4">
+        <div className="mb-5 flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 py-2 text-xs font-medium text-muted-foreground">
+          <Waves size={14} strokeWidth={1.75} aria-hidden="true" /> Screen &amp; play area
         </div>
-        <div className="mx-auto grid max-w-lg grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-lg grid-cols-2 gap-2.5 sm:grid-cols-3">
           {stations.map(({ station, state }) => {
             const selected = selectedStationIds.includes(station.id);
             const unavailable = state !== "available";
@@ -233,21 +233,21 @@ export function StationSelector({ stations, selectedStationIds, requiredCount, o
                 key={station.id}
                 type="button"
                 disabled={unavailable}
-                aria-label={`${station.name}, ${formatINR(station.ratePerHourPaise / 100)} per hour, ${selected ? "selected" : stateText[state]}`}
                 aria-pressed={selected}
                 onClick={() => onToggle(station.id)}
-                className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${selected ? "border-[#BD7955] bg-[#BD7955] text-[#14272F]" : unavailable ? "border-border/50 bg-muted/30 text-muted-foreground" : "border-[#44656C] bg-[#24434A]/55 text-foreground hover:border-primary/55 hover:bg-[#24434A]"}`}
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-primary bg-primary text-primary-foreground" : unavailable ? "border-border/60 bg-muted/30 text-muted-foreground" : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/50"}`}
               >
-                <StatusIcon size={15} aria-hidden="true" />
-                <span className="truncate text-[10px] font-bold">{station.name}</span>
-                <span className="truncate text-[9px] opacity-75">{formatINR(station.ratePerHourPaise / 100)}/hr · {selected ? "Selected" : stateText[state]}</span>
+                <StatusIcon size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span aria-hidden="true" className="truncate font-mono text-xs font-semibold">{station.name}</span>
+                <span aria-hidden="true" className="truncate text-xs tabular-nums opacity-80">{formatINR(station.ratePerHourPaise / 100)}/hr · {selected ? "Selected" : stateText[state]}</span>
+                <span className="sr-only">{station.name}, {formatINR(station.ratePerHourPaise / 100)} per hour, {selected ? "selected" : stateText[state]}</span>
               </button>
             );
           })}
         </div>
       </div>
       {selectedStationIds.length < requiredCount ? (
-        <p className="mt-3 text-xs text-[#BD7955]" role="status">Select {requiredCount - selectedStationIds.length} more available station{requiredCount - selectedStationIds.length === 1 ? "" : "s"} for your squad.</p>
+        <p className="mt-3 text-xs text-primary" role="status">Select {requiredCount - selectedStationIds.length} more available station{requiredCount - selectedStationIds.length === 1 ? "" : "s"} for your squad.</p>
       ) : null}
     </Card>
   );

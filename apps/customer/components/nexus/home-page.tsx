@@ -1,18 +1,10 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import {
-  ArrowRight,
-  ChevronRight,
-  Clock3,
-  Search,
-  Sparkles,
-  UsersRound,
-} from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
-import { Input } from "@nexus/ui/components/ui/input";
 import { ArenaCard, ArenaImage, CategoryTile, SectionHeading, arenas } from "@/components/nexus/nexus-ui";
 import { gameLibrary, categories } from "@/lib/nexus-data";
 import { useNexus } from "@/components/nexus/nexus-provider";
@@ -24,61 +16,72 @@ export function HomePage() {
   const router = useRouter();
   const { selectArena, city } = useNexus();
   const motionIntensity = useExperienceStore((state) => state.animationIntensity);
-  const [query, setQuery] = useState("");
   const popular = useMemo(() => arenas.filter((arena) => arena.featured), []);
-
-  function searchArenas(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    triggerCustomerFeedback("select");
-    router.push("/explore" + (query.trim() ? "?search=" + encodeURIComponent(query.trim()) : ""));
-  }
 
   function bookArena(arena: (typeof arenas)[number]) {
     selectArena(arena.id);
-    router.push("/bookings");
+    router.push("/bookings?arena=" + encodeURIComponent(arena.id));
   }
 
   return (
-    <div className="space-y-8 sm:space-y-10 lg:space-y-14">
-      <section aria-labelledby="home-title">
+    <div className="space-y-10 lg:space-y-14">
+      <section aria-labelledby="home-title" className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-10">
+        <div>
+          <p className="mb-2 text-xs font-medium text-primary">{city} gaming lounges</p>
+          <h1 id="home-title" className="font-heading text-3xl font-semibold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[44px]">
+            Find a seat at a local arena
+          </h1>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">
+            Compare PC, PS5 and VR lounges by hourly rate, hardware specs and live station availability
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => { triggerCustomerFeedback("tap"); router.push("/explore"); }}
+              className="h-11 rounded-lg px-5 text-sm font-semibold"
+            >
+              Explore arenas <ArrowRight size={16} strokeWidth={1.75} />
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => { triggerCustomerFeedback("select"); router.push("/bookings"); }}
+              className="h-11 rounded-lg border-border bg-card px-5 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              Book a slot
+            </Button>
+          </div>
+        </div>
+
         <motion.div
-          initial={{ opacity: 0, scale: 0.99 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: motionDuration(0.4, motionIntensity), ease: "easeOut" }}
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: motionDuration(0.28, motionIntensity), ease: [0.22, 1, 0.36, 1] }}
+          className="relative overflow-hidden rounded-xl border border-border bg-card"
         >
-          <div className="group relative">
-            <ArenaImage
-              src="/nexus-arena-hero.jpg"
-              alt="Rows of premium gaming stations glowing under violet and blue lights"
-              overlay
-              className="aspect-[1.8] w-full rounded-[18px] border border-white/10 sm:rounded-[24px]"
-            />
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-start gap-2 p-2.5 sm:p-4">
-              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[9px] font-semibold text-white/90 backdrop-blur-md sm:text-[10px]">MYGAMINGSLOT ARENA SPOTLIGHT</span>
+          <ArenaImage
+            src="/nexus-arena-hero.jpg"
+            alt="Rows of gaming stations at Vertex Gaming Hub"
+            overlay
+            className="aspect-[16/10] w-full"
+          />
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-4 text-white">
+            <div>
+              <p className="font-heading text-sm font-semibold">Vertex Gaming Hub</p>
+              <p className="text-xs text-white/75">Bandra West · 240Hz PC floor</p>
             </div>
+            <span className="rounded-md border border-white/15 bg-black/55 px-2.5 py-1 text-xs font-medium tabular-nums backdrop-blur-sm">
+              6 stations free
+            </span>
           </div>
         </motion.div>
-        <div className="relative mt-2 sm:mt-5">
-          <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-primary sm:mb-2 sm:text-xs">The ultimate gaming experience</p>
-          <h1 id="home-title" className="font-heading text-[20px] font-bold tracking-tight sm:text-4xl">Find your arena.</h1>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-base">
-            Your favourite games. Premium setups. Endless possibilities.
-          </p>
-          <Button
-            onClick={() => { triggerCustomerFeedback("tap"); router.push("/explore"); }}
-            className="mt-[10px] h-10 w-full rounded-xl text-sm font-bold sm:mt-5 sm:h-12 sm:text-base"
-          >
-            Explore gaming arenas <ArrowRight size={17} />
-          </Button>
-        </div>
       </section>
 
-      <section aria-label="Gaming categories" className="-mt-6 sm:mt-0">
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
+      <section aria-label="Gaming categories">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {categories.map((category) => (
             <CategoryTile
               key={category.name}
               name={category.name}
+              description={category.description}
               onClick={() => router.push("/explore?category=" + encodeURIComponent(category.name))}
             />
           ))}
@@ -87,19 +90,7 @@ export function HomePage() {
 
       <section>
         <SectionHeading title="Popular arenas" detail={"Handpicked places to play in " + city} href="/explore" />
-        <form onSubmit={searchArenas} role="search" className="mb-4 flex h-12 items-center gap-2 rounded-2xl border border-border bg-card px-3.5 transition focus-within:border-primary/50">
-          <Search size={17} className="shrink-0 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onFocus={() => triggerCustomerFeedback("search-open")}
-            aria-label="Search arenas in your city"
-            placeholder="Search by arena, area or game"
-            className="h-full border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
-          />
-          <Button type="submit" size="sm" className="h-9 shrink-0 rounded-xl px-3">Search</Button>
-        </form>
-        <div className="-mx-1.5 flex snap-x gap-3 overflow-x-auto px-1.5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
+        <div className="-mx-1.5 flex snap-x gap-4 overflow-x-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
           {popular.map((arena) => (
             <div key={arena.id} className="w-[min(84vw,390px)] shrink-0 snap-start md:w-auto">
               <ArenaCard arena={arena} compact onBook={bookArena} />
@@ -110,42 +101,46 @@ export function HomePage() {
 
       <section>
         <SectionHeading title="Pick up where you left off" detail="Your gaming library, ready to play" />
-        <div className="-mx-1.5 flex snap-x gap-3 overflow-x-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 xl:grid-cols-4">
+        <div className="-mx-1.5 flex snap-x gap-4 overflow-x-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 xl:grid-cols-4">
           {gameLibrary.map((game, index) => (
             <motion.article
-              key={game.title}
-              initial={{ opacity: 0, y: 10 }}
+              key={game.id}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: motionIntensity === "full" ? index * 0.06 : 0, duration: motionDuration(0.25, motionIntensity) }}
-              className="nexus-motion-reducible group relative h-44 w-[min(68vw,260px)] shrink-0 snap-start overflow-hidden rounded-[18px] border border-white/10 bg-card md:w-auto"
+              transition={{ delay: motionIntensity === "full" ? index * 0.04 : 0, duration: motionDuration(0.22, motionIntensity), ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => { triggerCustomerFeedback("select"); router.push("/bookings?game=" + encodeURIComponent(game.id)); }}
+              className="group relative h-44 w-[min(68vw,260px)] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/45 md:w-auto"
             >
-              <ArenaImage src={game.image} alt={game.title + " game artwork"} overlay className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-4">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-primary">{game.platform}</p>
-                <h3 className="font-heading text-lg font-bold text-white">{game.title}</h3>
-                <button
-                  type="button"
-                  onClick={() => router.push("/explore")}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-white/80 transition hover:text-primary"
-                >
-                  Find a setup <ChevronRight size={14} />
-                </button>
+              <ArenaImage src={game.image} alt={game.title + " game artwork"} overlay className="absolute inset-0" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                <p className="mb-1 text-xs font-medium text-primary">{game.platform}</p>
+                <h3 className="font-heading text-base font-semibold text-white">{game.title}</h3>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={(event) => { event.stopPropagation(); triggerCustomerFeedback("select"); router.push("/bookings?game=" + encodeURIComponent(game.id)); }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-white/90 transition-colors hover:text-primary"
+                  >
+                    Find a setup <ChevronRight size={14} strokeWidth={1.75} />
+                  </button>
+                  <span className="font-mono text-xs text-white/70">{game.spec}</span>
+                </div>
               </div>
             </motion.article>
           ))}
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-4 border-t border-border pt-8 sm:grid-cols-3">
         {[
-          { icon: UsersRound, title: "Play together", text: "Squad up at 120+ local arenas" },
-          { icon: Clock3, title: "Book by the hour", text: "Plans that fit your play" },
-          { icon: Sparkles, title: "mygamingslot rewards", text: "Earn points every session" },
-        ].map(({ icon: Icon, title, text }) => (
-          <div key={title} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon size={18} /></span>
-            <div><p className="font-heading text-sm font-semibold">{title}</p><p className="mt-0.5 text-xs text-muted-foreground">{text}</p></div>
+          { title: "Squad seating", text: "Reserve up to 4 adjacent stations in a single booking" },
+          { title: "Flexible windows", text: "Choose any duration from 30 minutes to 6 hours in 5-minute steps" },
+          { title: "Member wallet", text: "Save 10% on hourly station rates when paying with Plus" },
+        ].map(({ title, text }) => (
+          <div key={title} className="rounded-xl border border-border bg-card p-5">
+            <p className="font-heading text-sm font-semibold text-foreground">{title}</p>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>
           </div>
         ))}
       </section>

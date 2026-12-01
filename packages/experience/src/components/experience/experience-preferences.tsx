@@ -24,9 +24,9 @@ const getCapabilityServerSnapshot = () => 0;
 
 function PreferenceRow({ id, label, description, checked, onCheckedChange, disabled, icon: Icon }: PreferenceRowProps) {
   return (
-    <div className="flex items-center gap-3 border-b border-border/70 py-3 last:border-b-0">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary/15 text-secondary"><Icon size={16} /></span>
-      <div className="min-w-0 flex-1"><label htmlFor={id} className="cursor-pointer text-sm font-semibold">{label}</label><p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{description}</p></div>
+    <div className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon size={16} strokeWidth={1.75} /></span>
+      <div className="min-w-0 flex-1"><label htmlFor={id} className="cursor-pointer text-sm font-medium">{label}</label><p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p></div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-label={label} />
     </div>
   );
@@ -91,13 +91,13 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
   }
 
   return (
-    <section className={compact ? "" : "rounded-2xl border border-border bg-card p-4 sm:p-5"} aria-labelledby="experience-preferences-title">
-      <div className="mb-2 flex items-start justify-between gap-3">
-        <div><h2 id="experience-preferences-title" className="font-heading text-base font-bold">Interface feel</h2><p className="mt-1 max-w-md text-[11px] leading-4 text-muted-foreground">Make every selection feel right. Sound starts off and only unlocks after you ask for it.</p></div>
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Waves size={17} /></span>
+    <section className={compact ? "" : "rounded-xl border border-border bg-card p-4 sm:p-5"} aria-labelledby="experience-preferences-title">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div><h2 id="experience-preferences-title" className="font-heading text-base font-semibold">Interface feel</h2><p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">Sound starts off and only plays after you enable it</p></div>
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Waves size={16} strokeWidth={1.75} /></span>
       </div>
 
-      <div className="rounded-xl border border-border/70 bg-background/50 px-3">
+      <div className="rounded-lg border border-border bg-background/50 px-3">
         <PreferenceRow id="nexus-sound" label="Interface sounds" description="Enable your chosen mygamingslot sound theme" checked={sound} onCheckedChange={updateSound} icon={sound ? Volume2 : VolumeX} />
         <PreferenceRow id="nexus-button-sounds" label="Button and selection sounds" description="Tactile feedback when you press or choose an option" checked={buttonSounds} onCheckedChange={(enabled) => updateToggle(setButtonSounds, enabled)} disabled={!sound} icon={AudioLines} />
         <PreferenceRow id="nexus-hover-sounds" label="Hover sounds" description="Quiet pointer feedback on important controls; off by default" checked={hoverSounds} onCheckedChange={(enabled) => updateToggle(setHoverSounds, enabled)} disabled={!sound} icon={Waves} />
@@ -109,34 +109,34 @@ export function ExperiencePreferences({ compact = false }: { compact?: boolean }
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="nexus-sound-theme" className="text-xs font-semibold">Sound theme</label>
-          <select id="nexus-sound-theme" value={theme} onChange={(event) => { setTheme(event.target.value as CustomerSoundTheme); if (sound) triggerCustomerFeedback("select"); }} className="mt-2 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-primary">
+          <label htmlFor="nexus-sound-theme" className="text-xs font-medium">Sound theme</label>
+          <select id="nexus-sound-theme" value={theme} onChange={(event) => { setTheme(event.target.value as CustomerSoundTheme); if (sound) triggerCustomerFeedback("select"); }} className="mt-2 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary">
             {soundThemes.map((option) => <option key={option.id} value={option.id}>{option.label} · {option.detail}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="nexus-animation-intensity" className="text-xs font-semibold">Animation intensity</label>
-          <select id="nexus-animation-intensity" value={motion} onChange={(event) => setMotion(event.target.value as CustomerMotionIntensity)} className="mt-2 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-primary">
+          <label htmlFor="nexus-animation-intensity" className="text-xs font-medium">Animation intensity</label>
+          <select id="nexus-animation-intensity" value={motion} onChange={(event) => setMotion(event.target.value as CustomerMotionIntensity)} className="mt-2 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary">
             {motionOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select>
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-border/70 bg-background/50 p-3">
-        <div className="flex items-center justify-between gap-3"><label htmlFor="nexus-volume" className="text-xs font-semibold">Master volume</label><output htmlFor="nexus-volume" className="font-mono text-xs tabular-nums text-muted-foreground">{Math.round(volume * 100)}%</output></div>
-        <input id="nexus-volume" type="range" min="0" max="1" step="0.01" value={volume} disabled={!sound} onChange={(event) => setVolume(Number(event.target.value))} className="mt-3 h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40" aria-label="Master sound volume" />
+      <div className="mt-4 rounded-lg border border-border bg-background/50 p-3">
+        <div className="flex items-center justify-between gap-3"><label htmlFor="nexus-volume" className="text-xs font-medium">Master volume</label><output htmlFor="nexus-volume" className="font-mono text-xs tabular-nums text-muted-foreground">{Math.round(volume * 100)}%</output></div>
+        <input id="nexus-volume" suppressHydrationWarning type="range" min="0" max="1" step="0.01" value={volume} disabled={!sound} onChange={(event) => setVolume(Number(event.target.value))} className="mt-3 h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40" aria-label="Master sound volume" />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] text-muted-foreground">Your browser’s system volume remains in control.</p>
+          <p className="text-xs text-muted-foreground">System volume remains in control</p>
           <Button type="button" variant="outline" size="sm" onClick={previewCustomerSound} className="h-8 rounded-lg border-border bg-card text-xs text-foreground hover:bg-muted">Preview sound</Button>
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-border/70 bg-background/50 px-3">
+      <div className="mt-4 rounded-lg border border-border bg-background/50 px-3">
         <PreferenceRow id="nexus-controller" label="Gamepad navigation" description={controllerSupported ? "Use the D-pad or stick to move focus and A to activate" : "This browser does not expose the Gamepad API"} checked={controller && controllerSupported} onCheckedChange={setController} disabled={!controllerSupported} icon={Gamepad2} />
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
-        <p className="max-w-sm text-[10px] leading-4 text-muted-foreground">Motion follows your reduced-motion setting. Sound reinforces visible feedback and never carries meaning on its own.</p>
-        <Button type="button" variant="ghost" size="sm" onClick={reset} className="h-8 shrink-0 rounded-lg px-2 text-[11px] text-muted-foreground hover:text-foreground"><RotateCcw size={13} /> Reset</Button>
+        <p className="max-w-sm text-xs leading-5 text-muted-foreground">Motion follows your reduced-motion setting</p>
+        <Button type="button" variant="ghost" size="sm" onClick={reset} className="h-8 shrink-0 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground"><RotateCcw size={13} strokeWidth={1.75} /> Reset</Button>
       </div>
     </section>
   );
