@@ -30,7 +30,7 @@ export function GameSelector({ games, selectedGameId, onSelect }: { games: Gamin
   return (
     <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="01" title="Choose your game" detail="Pick your next match to see compatible arenas" />
-      <div aria-label="Choose a game" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div aria-label="Choose a game" className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {games.map((game) => {
           const selected = game.id === selectedGameId;
           return (
@@ -66,7 +66,7 @@ export function ArenaSelector({ arenas, selectedArenaId, onSelect }: { arenas: A
     <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
       <SectionHeading number="02" title="Choose your arena" detail={`${arenas.length} arena${arenas.length === 1 ? "" : "s"} support this game`} />
       {arenas.length ? (
-        <div aria-label="Compatible arenas" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div aria-label="Compatible arenas" className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {arenas.map((arena) => {
             const selected = arena.id === selectedArenaId;
             return (
@@ -109,11 +109,33 @@ export function ArenaSelector({ arenas, selectedArenaId, onSelect }: { arenas: A
 
 export type BookingDateOption = { key: string; day: string; number: number; label: string; available: boolean; isToday: boolean };
 
-export function BookingDateSelector({ dates, selectedDate, onSelect }: { dates: BookingDateOption[]; selectedDate: string; onSelect: (date: string) => void }) {
+export function BookingDateSelector({ dates, selectedDate, onSelect, onTonightShortcut }: {
+  dates: BookingDateOption[];
+  selectedDate: string;
+  onSelect: (date: string) => void;
+  onTonightShortcut?: () => void;
+}) {
+  const todayOption = dates.find((item) => item.isToday);
   return (
     <Card className="rounded-xl border-border bg-card p-4 ring-0 sm:p-5">
-      <SectionHeading number="03" title="Choose your date" detail="Availability updates with your game and arena" />
-      <div aria-label="Choose a booking date" className="grid grid-cols-7 gap-2">
+      <SectionHeading
+        number="03"
+        title="Choose your date"
+        detail="Availability updates with your game and arena"
+        action={
+          todayOption?.available && onTonightShortcut ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onTonightShortcut}
+              className="h-11 shrink-0 rounded-lg border-primary/35 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/15"
+            >
+              Today · Tonight
+            </Button>
+          ) : null
+        }
+      />
+      <div aria-label="Choose a booking date" className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-7 sm:overflow-visible sm:pb-0">
         {dates.map((date) => {
           const selected = date.key === selectedDate;
           return (
@@ -124,7 +146,7 @@ export function BookingDateSelector({ dates, selectedDate, onSelect }: { dates: 
               aria-pressed={selected}
               title={date.available ? date.label : "No uninterrupted session is available this day"}
               onClick={() => onSelect(date.key)}
-              className={`flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-[72px] ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
+              className={`flex h-[68px] min-w-[54px] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-lg border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:min-w-0 sm:h-[72px] ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
             >
               <span aria-hidden="true" className="truncate text-xs font-medium">{date.isToday ? "Today" : date.day}</span>
               <span aria-hidden="true" className="font-heading text-base font-semibold tabular-nums sm:text-lg">{date.number}</span>
@@ -163,13 +185,13 @@ export function PlayDurationSelector({ durationMinutes, settings, isCustom, onSe
               aria-pressed={selected}
               onClick={() => onSelect(duration)}
               whileTap={reducedMotion ? undefined : { scale: 0.98 }}
-              className={`h-11 rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? "border-primary bg-primary/12 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
+              className={`h-12 rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? "border-primary bg-primary/12 text-primary" : "border-border bg-background/50 text-muted-foreground hover:border-foreground/25 hover:text-foreground"}`}
             >
               {duration === 30 ? "30 min" : duration < 60 ? `${duration} min` : duration % 60 === 0 ? `${duration / 60} hr` : `${Math.floor(duration / 60)}.5 hr`}
             </motion.button>
           );
         })}
-        <Button type="button" variant={isCustom ? "default" : "outline"} aria-pressed={isCustom} onClick={onCustomMode} className="h-11 rounded-lg text-xs">
+        <Button type="button" variant={isCustom ? "default" : "outline"} aria-pressed={isCustom} onClick={onCustomMode} className="h-12 rounded-lg text-xs">
           Custom
         </Button>
       </div>

@@ -12,6 +12,8 @@ import {
 } from "react";
 import { isBookingCancellationEligible } from "@/lib/booking-policies";
 
+export type BookingPaymentMethod = "upi" | "card" | "wallet" | "pay-at-outlet";
+
 export type Booking = {
   id: string;
   arenaId: string;
@@ -30,7 +32,7 @@ export type Booking = {
   total: number;
   status: "upcoming" | "completed" | "cancelled";
   paymentStatus: "paid" | "due" | "refund-pending" | "void";
-  paymentMethod: "wallet" | "pay-at-outlet";
+  paymentMethod: BookingPaymentMethod;
   checkInQr?: string;
 };
 
@@ -56,7 +58,7 @@ type NexusContextValue = {
   transactions: WalletTransaction[];
   topUp: (amount: number) => void;
   bookings: Booking[];
-  createBooking: (booking: NewBooking, useWallet: boolean) => Booking;
+  createBooking: (booking: NewBooking, paymentMethod: BookingPaymentMethod | boolean) => Booking;
   cancelBooking: (bookingId: string) => boolean;
   selectedArenaId: string;
   selectArena: (id: string) => void;
@@ -138,7 +140,7 @@ function isStoredBooking(value: unknown): value is Booking {
     && typeof booking.total === "number"
     && ["upcoming", "completed", "cancelled"].includes(booking.status ?? "")
     && ["paid", "due", "refund-pending", "void"].includes(booking.paymentStatus ?? "")
-    && ["wallet", "pay-at-outlet"].includes(booking.paymentMethod ?? "");
+    && ["upi", "card", "wallet", "pay-at-outlet"].includes(booking.paymentMethod ?? "");
 }
 
 function getBookingsSnapshot() {
@@ -232,16 +234,19 @@ export function NexusProvider({ children }: { children: ReactNode }) {
     notify("Wallet topped up with ₹" + amount.toLocaleString("en-IN"));
   }, [notify]);
 
-  const createBooking = useCallback((booking: NewBooking, useWallet: boolean) => {
+  const createBooking = useCallback((booking: NewBooking, paymentChoice: BookingPaymentMethod | boolean) => {
+    const resolvedMethod: BookingPaymentMethod =
+      typeof paymentChoice === "boolean" ? (paymentChoice ? "wallet" : "pay-at-outlet") : paymentChoice;
+    const isInstantPaid = resolvedMethod === "upi" || resolvedMethod === "card" || resolvedMethod === "wallet";
     const confirmedBooking: Booking = {
       ...booking,
       id: "MGS-" + String(Date.now()).slice(-5),
       status: "upcoming",
-      paymentStatus: useWallet ? "paid" : "due",
-      paymentMethod: useWallet ? "wallet" : "pay-at-outlet",
+      paymentStatus: isInstantPaid ? "paid" : "due",
+      paymentMethod: resolvedMethod,
     };
     saveBookingsSnapshot([confirmedBooking, ...getBookingsSnapshot()]);
-    if (useWallet) {
+    if (resolvedMethod === "wallet") {
       setBalance((current) => current - booking.total);
       setTransactions((current) => [
         {

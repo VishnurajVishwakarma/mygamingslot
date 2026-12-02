@@ -10,15 +10,18 @@ import {
   Clock3,
   Cpu,
   Expand,
+  ExternalLink,
   Gamepad2,
   Heart,
   MapPin,
+  MessageCircle,
+  Phone,
+  Share2,
   Sparkles,
   Star,
   ThumbsUp,
   X,
 } from "lucide-react";
-import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
 import {
   Dialog,
@@ -56,7 +59,7 @@ export function ArenaDetailDialog({
   onOpenChange: (open: boolean) => void;
   onBook: (arena: Arena) => void;
 }) {
-  const { favorites, toggleFavorite } = useNexus();
+  const { favorites, toggleFavorite, notify } = useNexus();
   const isFavorite = favorites.includes(arena.id);
   const details = useMemo(() => getArenaDeepDive(arena), [arena]);
   const arenaConfig = useMemo(() => getBookingArenaConfig(arena.id), [arena.id]);
@@ -104,6 +107,20 @@ export function ArenaDetailDialog({
     const matchIndex = allLightboxPhotos.findIndex((item) => item.src === src);
     setLightboxIndex(matchIndex >= 0 ? matchIndex : 0);
     triggerCustomerFeedback("select");
+  }
+
+  async function shareArena() {
+    const shareUrl = `${window.location.origin}/bookings?arena=${encodeURIComponent(arena.id)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: arena.name, text: `${arena.name} — ${arena.neighborhood}`, url: shareUrl });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        notify("Arena booking link copied to clipboard.");
+      }
+    } catch {
+      /* User aborted share sheet */
+    }
   }
 
   function toggleHelpful(reviewId: string) {
@@ -163,9 +180,9 @@ export function ArenaDetailDialog({
                     type="button"
                     onClick={() => openLightboxForSrc(activePhoto.src)}
                     aria-label="Inspect full-screen photo"
-                    className="grid size-9 place-items-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/75"
+                    className="grid size-11 place-items-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80"
                   >
-                    <Expand size={15} />
+                    <Expand size={16} />
                   </button>
                   <button
                     type="button"
@@ -176,10 +193,10 @@ export function ArenaDetailDialog({
                     aria-label={isFavorite ? "Remove from favourites" : "Save to favourites"}
                     aria-pressed={isFavorite}
                     className={cn(
-                      "grid size-9 place-items-center rounded-full border border-white/15 backdrop-blur-md transition",
+                      "grid size-11 place-items-center rounded-full border border-white/15 backdrop-blur-md transition",
                       isFavorite
                         ? "bg-primary text-primary-foreground"
-                        : "bg-black/50 text-white hover:bg-black/75",
+                        : "bg-black/55 text-white hover:bg-black/80",
                     )}
                   >
                     <Heart size={16} fill={isFavorite ? "currentColor" : "none"} />
@@ -188,9 +205,9 @@ export function ArenaDetailDialog({
                     type="button"
                     onClick={() => handleOpenChange(false)}
                     aria-label="Close arena details"
-                    className="grid size-9 place-items-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/75"
+                    className="grid size-11 place-items-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80"
                   >
-                    <X size={16} />
+                    <X size={17} />
                   </button>
                 </div>
               </div>
@@ -204,7 +221,7 @@ export function ArenaDetailDialog({
                     (current - 1 + details.gallery.length) % details.gallery.length,
                   )
                 }
-                className="absolute left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/75"
+                className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/80"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -214,7 +231,7 @@ export function ArenaDetailDialog({
                 onClick={() =>
                   setSelectedGalleryIndex((current) => (current + 1) % details.gallery.length)
                 }
-                className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/75"
+                className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/80"
               >
                 <ChevronRight size={18} />
               </button>
@@ -287,24 +304,57 @@ export function ArenaDetailDialog({
                   <DialogTitle className="font-heading text-2xl font-semibold tracking-[-0.02em]">
                     {arena.name}
                   </DialogTitle>
-                  <DialogDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin size={14} className="text-primary" /> {details.address}
-                    </span>
+                  <DialogDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
+                    <a
+                      href={arena.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-foreground underline-offset-4 hover:text-primary hover:underline"
+                    >
+                      <MapPin size={14} className="shrink-0 text-primary" /> {details.address} <ExternalLink size={12} className="text-muted-foreground" />
+                    </a>
                     <span className="inline-flex items-center gap-1.5">
                       <Clock3 size={14} className="text-primary" /> {details.hours}
                     </span>
                   </DialogDescription>
                 </div>
-                <Badge variant="outline" className="h-7 rounded-md border-primary/35 bg-primary/10 px-2.5 text-xs font-medium text-primary">
-                  {arena.distance}
-                </Badge>
+                <a
+                  href={arena.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                >
+                  <MapPin size={13} aria-hidden="true" /> {arena.distance} · Open in Maps
+                </a>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <a
+                  href={`tel:${arena.phone}`}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background/70 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Phone size={13} aria-hidden="true" /> Call venue
+                </a>
+                <a
+                  href={`https://wa.me/${arena.phone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background/70 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <MessageCircle size={13} aria-hidden="true" /> WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={shareArena}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background/70 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Share2 size={13} aria-hidden="true" /> Share link
+                </button>
               </div>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{details.tagline}</p>
             </DialogHeader>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid h-10 w-full grid-cols-3 rounded-lg bg-muted/80 p-1">
+              <TabsList className="grid h-12 w-full grid-cols-3 rounded-lg bg-muted/80 p-1">
                 <TabsTrigger
                   value="overview"
                   className={cn(
@@ -420,9 +470,9 @@ export function ArenaDetailDialog({
                       <button
                         type="button"
                         onClick={() => setActiveTab("reviews")}
-                        className="text-xs font-medium text-primary hover:underline"
+                        className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
                       >
-                        All {arena.reviews} reviews
+                        View {details.reviews.length} featured reviews
                       </button>
                     </div>
                     <p className="mt-2 text-sm leading-6 text-foreground">
@@ -683,7 +733,7 @@ export function ArenaDetailDialog({
               type="button"
               variant="outline"
               onClick={() => handleOpenChange(false)}
-              className="h-9 rounded-lg border-border px-4 text-xs font-medium sm:text-sm"
+              className="h-11 rounded-lg border-border px-4 text-xs font-medium sm:text-sm"
             >
               Close
             </Button>
@@ -694,7 +744,7 @@ export function ArenaDetailDialog({
                 handleOpenChange(false);
                 onBook(arena);
               }}
-              className="h-9 rounded-lg px-5 text-xs font-semibold sm:text-sm"
+              className="h-11 rounded-lg px-5 text-xs font-semibold sm:text-sm"
             >
               Book a station <ArrowRight size={15} strokeWidth={1.75} />
             </Button>
@@ -721,7 +771,7 @@ export function ArenaDetailDialog({
                   type="button"
                   onClick={() => setLightboxIndex(null)}
                   aria-label="Close photo preview"
-                  className="grid size-9 place-items-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                  className="grid size-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
                 >
                   <X size={16} />
                 </button>

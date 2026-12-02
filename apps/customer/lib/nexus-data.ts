@@ -12,7 +12,10 @@ export type GamingGame = {
 export type Arena = {
   id: string;
   name: string;
+  city: string;
   neighborhood: string;
+  mapUrl: string;
+  phone: string;
   category: ArenaCategory;
   price: number;
   rating: number;
@@ -29,7 +32,10 @@ export const arenas: Arena[] = [
   {
     id: "vertex",
     name: "Vertex Gaming Hub",
+    city: "Mumbai",
     neighborhood: "Bandra West, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=Level+3+Link+Square+Mall+Linking+Road+Bandra+West+Mumbai",
+    phone: "+912248901101",
     category: "PC Gaming",
     price: 180,
     rating: 4.9,
@@ -44,7 +50,10 @@ export const arenas: Arena[] = [
   {
     id: "respawn",
     name: "Respawn Arena",
+    city: "Mumbai",
     neighborhood: "Andheri East, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=Pinnacle+Business+Park+Andheri+East+Mumbai",
+    phone: "+912248901102",
     category: "Esports",
     price: 220,
     rating: 4.8,
@@ -59,7 +68,10 @@ export const arenas: Arena[] = [
   {
     id: "pixel",
     name: "Pixel Playground",
+    city: "Mumbai",
     neighborhood: "Powai, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=Galleria+Arcade+Hiranandani+Gardens+Powai+Mumbai",
+    phone: "+912248901103",
     category: "PS5",
     price: 150,
     rating: 4.7,
@@ -69,11 +81,15 @@ export const arenas: Arena[] = [
     availability: "8 stations free",
     supportedGameIds: ["fc26", "gran-turismo", "fortnite"],
     platforms: ["PS5"],
+    featured: true,
   },
   {
     id: "neon",
     name: "Neon Rift VR",
+    city: "Mumbai",
     neighborhood: "Lower Parel, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=High+Street+Phoenix+Annex+Lower+Parel+Mumbai",
+    phone: "+912248901104",
     category: "VR",
     price: 300,
     rating: 4.9,
@@ -83,11 +99,15 @@ export const arenas: Arena[] = [
     availability: "2 stations free",
     supportedGameIds: ["beat-saber", "superhot-vr"],
     platforms: ["VR"],
+    featured: true,
   },
   {
     id: "checkpoint",
     name: "Checkpoint Social",
+    city: "Mumbai",
     neighborhood: "Juhu, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=10th+Rd+JVPD+Scheme+Juhu+Mumbai",
+    phone: "+912248901105",
     category: "PS5",
     price: 170,
     rating: 4.6,
@@ -101,7 +121,10 @@ export const arenas: Arena[] = [
   {
     id: "frag",
     name: "Frag House",
+    city: "Mumbai",
     neighborhood: "Kurla West, Mumbai",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=Phoenix+Marketcity+Road+Kurla+West+Mumbai",
+    phone: "+912248901106",
     category: "PC Gaming",
     price: 160,
     rating: 4.8,

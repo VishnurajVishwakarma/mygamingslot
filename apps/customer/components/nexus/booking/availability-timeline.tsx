@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { Clock3, GripHorizontal, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
@@ -92,6 +92,13 @@ export function AvailabilityTimeline({
   const dragTargetLeft = Math.max(0, Math.min(100 - dragTargetWidth, blockLeft - (dragTargetWidth - blockWidth) / 2));
   const marks = useMemo(() => Array.from({ length: 5 }, (_, index) => ({ left: `${index * 25}%`, time: formatTime(openMinute + span * index / 4) })), [openMinute, span]);
   const validStarts = useMemo(() => new Set(availableStartTimes), [availableStartTimes]);
+  const mobileSlotOptions = useMemo(() => {
+    const hourly = availableStartTimes.filter((m) => m % 60 === 0);
+    const list = hourly.length >= 3 ? hourly : availableStartTimes.filter((_, idx) => idx % 2 === 0);
+    const combined = new Set(list);
+    if (validStarts.has(selectedStartMinute)) combined.add(selectedStartMinute);
+    return [...combined].sort((a, b) => a - b);
+  }, [availableStartTimes, selectedStartMinute, validStarts]);
 
   function attempt(startMinute: number) {
     const snapped = roundToIncrement(startMinute, incrementMinutes);
@@ -126,15 +133,6 @@ export function AvailabilityTimeline({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
-  function handleTimelineClick(event: MouseEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("[data-booking-block]")) return;
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    const minute = openMinute + ratio * span;
-    attempt(Math.max(openMinute, Math.min(closeMinute - durationMinutes, minute)));
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const first = availableStartTimes[0];
     const last = availableStartTimes[availableStartTimes.length - 1];
@@ -165,25 +163,61 @@ export function AvailabilityTimeline({
           <p className="text-xs font-semibold">Stations for your squad</p>
           <p className="mt-0.5 text-xs text-muted-foreground">Must be free together for the entire period</p>
         </div>
-        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background p-1">
-          <Button type="button" size="icon" variant="ghost" aria-label="Remove one station" disabled={stationCount <= 1} onClick={() => onStationCountChange(Math.max(1, stationCount - 1))} className="size-8 rounded-md"><Minus size={14} strokeWidth={1.75} /></Button>
-          <span aria-live="polite" className="w-20 text-center text-xs font-semibold tabular-nums">{stationCount} station{stationCount === 1 ? "" : "s"}</span>
-          <Button type="button" size="icon" variant="ghost" aria-label="Add one station" disabled={stationCount >= Math.min(4, maxStationCount)} onClick={() => onStationCountChange(Math.min(4, maxStationCount, stationCount + 1))} className="size-8 rounded-md"><Plus size={14} strokeWidth={1.75} /></Button>
+        <div className="ml-auto flex items-center gap-2 rounded-lg border border-border bg-background p-1">
+          <Button type="button" size="icon" variant="ghost" aria-label="Remove one station" disabled={stationCount <= 1} onClick={() => onStationCountChange(Math.max(1, stationCount - 1))} className="size-11 rounded-md"><Minus size={16} strokeWidth={1.75} /></Button>
+          <span aria-live="polite" className="min-w-[74px] text-center text-xs font-semibold tabular-nums">{stationCount} station{stationCount === 1 ? "" : "s"}</span>
+          <Button type="button" size="icon" variant="ghost" aria-label="Add one station" disabled={stationCount >= Math.min(4, maxStationCount)} onClick={() => onStationCountChange(Math.min(4, maxStationCount, stationCount + 1))} className="size-11 rounded-md"><Plus size={16} strokeWidth={1.75} /></Button>
         </div>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-[#0E1316] p-3 [scrollbar-width:thin]">
+      {/* Mobile: 3-column tappable >=48px time chips */}
+      <div className="md:hidden">
+        <div className="mb-2.5 flex items-center justify-between text-xs text-muted-foreground">
+          <span>Choose a start time</span>
+          <span className="font-mono tabular-nums">{formatTime(openMinute)} — {formatTime(closeMinute)}</span>
+        </div>
+        {mobileSlotOptions.length ? (
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Available start time slots">
+            {mobileSlotOptions.map((minute) => {
+              const selected = minute === selectedStartMinute;
+              return (
+                <button
+                  key={minute}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => attempt(minute)}
+                  className={`min-h-12 rounded-lg border px-2 text-xs font-semibold tabular-nums transition-colors ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background/60 text-foreground hover:border-primary/50"}`}
+                >
+                  {formatTime(minute)}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Desktop: interactive timeline with time readout positioned ABOVE the handle & zero tap-to-teleport */}
+      <div className="hidden overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-[#0E1316] p-3 md:block [scrollbar-width:thin]">
         <div className="min-w-[640px]">
-          <div className="mb-2 flex items-center justify-between gap-3 text-xs text-[#96A1A8]">
+          <div className="mb-1 flex items-center justify-between gap-3 text-xs text-[#96A1A8]">
             <span>Arena operating hours</span>
             <span className="font-mono tabular-nums">{formatTime(openMinute)} — {formatTime(closeMinute)}</span>
+          </div>
+          <div className="relative mb-2 h-7" aria-hidden="true">
+            <motion.div
+              initial={false}
+              animate={{ left: `${Math.max(4, Math.min(96, blockLeft + blockWidth / 2))}%` }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#E3A988]/50 bg-[#1B242A] px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#EFF1F3]"
+            >
+              {formatTime(selectedStartMinute)} — {formatTime(endMinute)}
+            </motion.div>
           </div>
           <div
             ref={trackRef}
             role="group"
             aria-label={`Availability timeline from ${formatTime(openMinute)} to ${formatTime(closeMinute)}`}
-            onClick={handleTimelineClick}
-            className="relative h-14 touch-pan-y cursor-crosshair overflow-hidden rounded-lg border border-white/15 bg-[#0E1316]"
+            className="relative h-12 touch-pan-y overflow-hidden rounded-lg border border-white/15 bg-[#0E1316]"
           >
             <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${segments.length}, minmax(0, 1fr))` }} aria-hidden="true">
               {segments.map((segment) => (
@@ -195,9 +229,9 @@ export function AvailabilityTimeline({
               initial={false}
               animate={{ left: `${blockLeft}%`, width: `${blockWidth}%` }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className={`pointer-events-none absolute inset-y-0 z-10 flex items-center overflow-hidden rounded-md border px-2 text-xs font-semibold text-[#101417] ${invalid ? "border-red-200 bg-red-400/90" : "border-[#E3A988] bg-[#D08762]"}`}
+              className={`pointer-events-none absolute inset-y-0 z-10 flex items-center justify-center overflow-hidden rounded-md border px-2 text-xs font-semibold text-[#101417] ${invalid ? "border-red-200 bg-red-400/90" : "border-[#E3A988] bg-[#D08762]"}`}
             >
-              <span className="truncate font-mono tabular-nums">{formatTime(selectedStartMinute)} — {formatTime(endMinute)}</span>
+              <GripHorizontal size={15} className="shrink-0 opacity-75" />
             </motion.div>
             <button
               type="button"
@@ -215,7 +249,6 @@ export function AvailabilityTimeline({
               onPointerMove={handlePointerMove}
               onPointerUp={endPointer}
               onPointerCancel={endPointer}
-              onClick={(event) => event.stopPropagation()}
               style={{ left: `${dragTargetLeft}%`, width: `${dragTargetWidth}%` }}
               className="absolute -top-1 -bottom-1 z-20 touch-none cursor-grab rounded-lg bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1316] active:cursor-grabbing disabled:cursor-not-allowed"
             >
@@ -248,7 +281,7 @@ export function AvailabilityTimeline({
             defaultValue={formatInputTime(selectedStartMinute)}
             onBlur={(event) => commitManualTime(event.currentTarget)}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitManualTime(event.currentTarget); } }}
-            className="h-10 w-36 rounded-lg border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-11 w-36 rounded-lg border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </label>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" aria-label="Timeline status legend">

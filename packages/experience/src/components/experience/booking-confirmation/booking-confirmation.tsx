@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CircleAlert, Clock3, Gamepad2, RotateCcw } from "lucide-react";
+import { CircleAlert, Clock3, Gamepad2, RotateCcw, X } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
 import { scheduleBookingConfirmationHaptic, triggerCustomerFeedback } from "@nexus/experience/lib/customer-feedback";
@@ -78,8 +78,26 @@ export function BookingConfirmationDialog({ open, onOpenChange, status, details,
       if (!next) triggerCustomerFeedback("modal-dismiss");
       onOpenChange(next);
     }}>
-      <DialogContent className="max-h-[calc(100dvh-24px)] w-[calc(100vw-20px)] max-w-[600px] overflow-y-auto rounded-[24px] border border-[#355760] bg-[#183B45] p-0 text-[#F5F1E9] shadow-[0_28px_100px_rgba(5,22,27,.65)] sm:max-w-[600px]">
-        <div className="relative isolate overflow-hidden px-3.5 pb-5 pt-5 sm:px-6 sm:pb-6 sm:pt-6">
+      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-24px)] w-[calc(100vw-20px)] max-w-[600px] overflow-y-auto rounded-[24px] border border-[#355760] bg-[#183B45] p-0 text-[#F5F1E9] shadow-[0_28px_100px_rgba(5,22,27,.65)] sm:max-w-[600px]">
+        <div className="sticky top-2 z-20 flex justify-end px-2 pt-2 pointer-events-none">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Close booking confirmation"
+            onClick={() => {
+              if (!pending) {
+                triggerCustomerFeedback("modal-dismiss");
+                onOpenChange(false);
+              }
+            }}
+            disabled={pending}
+            className="pointer-events-auto size-11 rounded-full border border-[#52737A]/70 bg-[#102830]/90 text-[#F5F1E9] backdrop-blur-md hover:bg-[#25424B]"
+          >
+            <X size={18} aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="relative isolate -mt-11 overflow-hidden px-3.5 pb-5 pt-5 sm:px-6 sm:pb-6 sm:pt-6">
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-52 bg-[radial-gradient(ellipse_at_top,rgba(189,121,85,.14),transparent_70%)]" />
           <DialogHeader className="sr-only"><DialogTitle>{visibleTitle}</DialogTitle><DialogDescription>{visibleDescription}</DialogDescription></DialogHeader>
           <p aria-live="polite" role="status" className="sr-only">{isConfirmed ? "Slot confirmed. Your mygamingslot booking pass is ready." : visibleTitle}</p>

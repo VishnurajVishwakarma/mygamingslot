@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, CreditCard, Gamepad2, MapPin, RefreshCw, ShieldCheck, TicketCheck, WalletCards } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, CreditCard, Gamepad2, MapPin, QrCode, RefreshCw, ShieldCheck, TicketCheck, WalletCards } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
 import {
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nexus/ui/components/u
 import { ArenaImage, EmptyState, PageIntro } from "@/components/nexus/nexus-ui";
 import { ArenaSelector, BookingDateSelector, GameSelector, PlayDurationSelector, StationSelector, type BookingDateOption } from "@/components/nexus/booking/booking-selectors";
 import { AvailabilityTimeline, type TimelineSegment } from "@/components/nexus/booking/availability-timeline";
-import { useNexus, type Booking } from "@/components/nexus/nexus-provider";
+import { useNexus, type Booking, type BookingPaymentMethod } from "@/components/nexus/nexus-provider";
 import { bookingGames, arenas, formatINR } from "@/lib/nexus-data";
 import {
   calculateBookingPricePaise,
@@ -97,7 +97,7 @@ function toBookingTicketDetails(booking: Booking): BookingPassDetails {
 export function BookingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { selectedArenaId, selectArena: selectArenaContext, balance, topUp, bookings, createBooking, cancelBooking, notify } = useNexus();
+  const { city, setCity, selectedArenaId, selectArena: selectArenaContext, balance, topUp, bookings, createBooking, cancelBooking, notify } = useNexus();
   const gameParam = searchParams.get("game");
   const arenaParam = searchParams.get("arena");
   const [selectedGameId, setSelectedGameId] = useState(() => {
@@ -127,7 +127,7 @@ export function BookingsPage() {
   const [confirmationStatus, setConfirmationStatus] = useState<BookingConfirmationState>("idle");
   const [confirmationRun, setConfirmationRun] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [useWallet, setUseWallet] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<BookingPaymentMethod>("upi");
   const [userPickedArena, setUserPickedArena] = useState(false);
   const [bookingTab, setBookingTab] = useState("book");
   const submitLock = useRef(false);
@@ -149,9 +149,10 @@ export function BookingsPage() {
   useEffect(() => () => { if (bookingTimeout.current !== null) window.clearTimeout(bookingTimeout.current); }, []);
 
   const selectedGame = bookingGames.find((game) => game.id === selectedGameId) ?? bookingGames[0];
+  const cityArenas = useMemo(() => arenas.filter((item) => item.city === city), [city]);
   const compatibleArenas = useMemo(
-    () => arenas.filter((arena) => arena.platforms.includes(selectedGame.platform) && arena.supportedGameIds.includes(selectedGame.id)),
-    [selectedGame.id, selectedGame.platform],
+    () => cityArenas.filter((arena) => arena.platforms.includes(selectedGame.platform) && arena.supportedGameIds.includes(selectedGame.id)),
+    [cityArenas, selectedGame.id, selectedGame.platform],
   );
   const activeArenaId = !userPickedArena && arenaParam && compatibleArenas.some((item) => item.id === arenaParam) ? arenaParam : selectedArenaId;
   const arena = compatibleArenas.find((item) => item.id === activeArenaId) ?? compatibleArenas[0] ?? arenas[0];
@@ -331,7 +332,7 @@ export function BookingsPage() {
       setBookingNotice("Choose a continuous available period and the required number of stations before checkout.");
       return;
     }
-    setUseWallet(balance >= total);
+    setPaymentMethod("upi");
     setHoldSecondsLeft(300);
     setCheckoutOpen(true);
     triggerCustomerFeedback("checkout-open");
@@ -392,7 +393,7 @@ export function BookingsPage() {
           station: selectedStations.map((station) => station.name).join(" + "),
           stationIds: selectedStations.map((station) => station.id),
           total,
-        }, useWallet);
+        }, paymentMethod);
         setConfirmedBooking(booking);
         setConfirmationStatus("confirmed");
       } catch {
@@ -417,25 +418,43 @@ export function BookingsPage() {
         title="Book a gaming slot"
         description="Choose a game, select a compatible arena and lock in your session window"
         action={
-          <Button type="button" variant="outline" onClick={() => router.push("/explore")} className="h-9 w-fit rounded-lg border-border bg-card text-sm text-foreground hover:bg-muted">
+          <Button type="button" variant="outline" onClick={() => router.push("/explore")} className="h-11 w-fit rounded-lg border-border bg-card text-sm text-foreground hover:bg-muted">
             <MapPin size={16} strokeWidth={1.75} /> Browse arenas
           </Button>
         }
       />
 
       <Tabs value={bookingTab} onValueChange={(value) => { setBookingTab(value); triggerCustomerFeedback("select"); }} className="w-full">
-        <TabsList className="mb-5 grid h-auto min-h-11 w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1">
-          <TabsTrigger value="book" className="h-9 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><Gamepad2 size={16} strokeWidth={1.75} /> Book a station</TabsTrigger>
-          <TabsTrigger value="history" className="h-9 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><CalendarDays size={16} strokeWidth={1.75} /> My bookings</TabsTrigger>
+        <TabsList className="mb-5 grid h-auto min-h-[52px] w-full max-w-md grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1">
+          <TabsTrigger value="book" className="h-11 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><Gamepad2 size={16} strokeWidth={1.75} /> Book a station</TabsTrigger>
+          <TabsTrigger value="history" className="h-11 rounded-lg text-sm data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"><CalendarDays size={16} strokeWidth={1.75} /> My bookings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="book" className="mt-0">
-          {compatibleArenas.length ? (
+        <TabsContent value="book" className="mt-0 pb-36 lg:pb-20">
+          {!cityArenas.length ? (
+            <EmptyState
+              title={`Launching soon in ${city}`}
+              description={`Partner gaming arenas in ${city} are launching shortly. Switch back to Mumbai to reserve stations now.`}
+              action={<Button onClick={() => setCity("Mumbai")} className="mt-4 h-11 rounded-lg px-5">Explore Mumbai arenas</Button>}
+            />
+          ) : compatibleArenas.length ? (
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
               <GameSelector games={bookingGames} selectedGameId={selectedGame.id} onSelect={(game) => selectGame(game.id)} />
               <ArenaSelector arenas={compatibleArenas} selectedArenaId={arena.id} onSelect={(item) => selectArena(item.id)} />
 
-              <BookingDateSelector dates={dates} selectedDate={selectedDate} onSelect={(date) => { setSelectedDate(date); setBookingNotice(""); triggerCustomerFeedback("date-select"); }} />
+              <BookingDateSelector
+                dates={dates}
+                selectedDate={selectedDate}
+                onSelect={(date) => { setSelectedDate(date); setBookingNotice(""); triggerCustomerFeedback("date-select"); }}
+                onTonightShortcut={() => {
+                  if (dates[0]?.available) {
+                    setSelectedDate(dates[0].key);
+                    setRequestedStartMinute(20 * 60);
+                    setBookingNotice("");
+                    triggerCustomerFeedback("date-select");
+                  }
+                }}
+              />
               <PlayDurationSelector
                 durationMinutes={durationMinutes}
                 settings={settings}
@@ -502,17 +521,18 @@ export function BookingsPage() {
                     </div>
                   </div>
                   {bookingNotice ? <p className="mt-3 text-xs text-primary" role="status">{bookingNotice}</p> : null}
-                  <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck size={14} strokeWidth={1.75} className="text-primary" aria-hidden="true" /> Demo availability updates from each station’s interval schedule</p>
-                    <Button type="button" disabled={!isStartAvailable || !selectionComplete} onClick={openCheckout} className="h-11 w-full rounded-lg text-sm font-semibold sm:w-auto sm:min-w-52">
-                      Continue to checkout <CreditCard size={16} strokeWidth={1.75} />
-                    </Button>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-foreground/90">
+                      <ShieldCheck size={14} strokeWidth={1.75} className="shrink-0 text-primary" aria-hidden="true" />
+                      Free cancellation up to 2 hours before your session
+                    </p>
+                    <span>Instant UPI confirmation · Station hold 05:00</span>
                   </div>
                 </Card>
               </div>
               {isStartAvailable && selectionComplete ? (
-                <div className="xl:col-span-2 sticky bottom-[68px] z-30 lg:bottom-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/35 bg-card/95 px-4 py-3 shadow-lg backdrop-blur-md">
+                <div className="sticky bottom-[88px] z-30 xl:col-span-2 lg:bottom-4">
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-primary/40 bg-card p-3 shadow-xl sm:flex-row sm:items-center sm:justify-between sm:px-4">
                     <div className="min-w-0">
                       <p className="truncate text-xs text-muted-foreground">
                         {arena.name} · {formatDateLabel(selectedDate)} · <span className="font-mono text-foreground">{formatTime(selectedStartMinute)}–{formatTime(selectedStartMinute + durationMinutes)}</span>
@@ -521,15 +541,15 @@ export function BookingsPage() {
                         {selectedStations.map((station) => station.name).join(" + ")} · <span className="font-mono font-semibold text-primary">{formatINR(price.totalPaise / 100)}</span>
                       </p>
                     </div>
-                    <Button type="button" onClick={openCheckout} className="h-9 shrink-0 rounded-lg px-4 text-xs font-semibold sm:text-sm">
-                      Hold &amp; pay {formatINR(price.totalPaise / 100)}
+                    <Button type="button" onClick={openCheckout} className="h-12 w-full shrink-0 rounded-lg px-5 text-sm font-semibold sm:w-auto sm:min-w-52">
+                      Hold &amp; pay {formatINR(price.totalPaise / 100)} <CreditCard size={16} strokeWidth={1.75} />
                     </Button>
                   </div>
                 </div>
               ) : null}
             </div>
           ) : (
-            <EmptyState title="No arenas support this game" description="Choose another game to continue booking." action={<Button onClick={() => router.push("/explore")} className="mt-4 h-10 rounded-xl">Explore arenas</Button>} />
+            <EmptyState title="No arenas support this game" description="Choose another game to continue booking." action={<Button onClick={() => router.push("/explore")} className="mt-4 h-11 rounded-xl">Explore arenas</Button>} />
           )}
         </TabsContent>
 
@@ -543,11 +563,11 @@ export function BookingsPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={checkoutOpen} onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
+      <Dialog open={checkoutOpen} disablePointerDismissal onOpenChange={(open) => { if (!open && checkoutOpen && !isSubmitting) triggerCustomerFeedback("modal-dismiss"); if (!isSubmitting) setCheckoutOpen(open); }}>
         <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-border bg-card p-0 sm:max-w-md">
           <div className="p-5 sm:p-6">
             <DialogHeader>
-              <div className="flex items-center justify-between gap-2 pr-8">
+              <div className="flex items-center justify-between gap-2 pr-12">
                 <p className="text-xs font-medium text-primary">Checkout</p>
                 <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums ${holdSecondsLeft <= 0 ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-border bg-background text-muted-foreground"}`}>
                   <Clock3 size={12} aria-hidden="true" />
@@ -556,8 +576,8 @@ export function BookingsPage() {
                     : "Hold expired"}
                 </span>
               </div>
-              <DialogTitle className="font-heading text-xl font-semibold">Review your booking</DialogTitle>
-              <DialogDescription>This local demo uses simulated availability and wallet checkout</DialogDescription>
+              <DialogTitle className="font-heading text-xl font-semibold">Review &amp; pay</DialogTitle>
+              <DialogDescription>Slot held for 5 minutes · Instant demo checkout</DialogDescription>
             </DialogHeader>
             {holdSecondsLeft <= 0 ? (
               <div role="alert" className="mt-4 flex flex-col gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-xs">
@@ -568,8 +588,8 @@ export function BookingsPage() {
                     <p className="mt-0.5 text-muted-foreground">Refresh station availability to re-hold this window before confirming.</p>
                   </div>
                 </div>
-                <Button type="button" size="sm" variant="outline" onClick={refreshHold} className="h-8 w-fit gap-1.5 rounded-lg border-border bg-card text-xs">
-                  <RefreshCw size={12} aria-hidden="true" /> Re-hold slot (05:00)
+                <Button type="button" size="sm" variant="outline" onClick={refreshHold} className="h-11 w-fit gap-1.5 rounded-lg border-border bg-card px-4 text-xs">
+                  <RefreshCw size={13} aria-hidden="true" /> Re-hold slot (05:00)
                 </Button>
               </div>
             ) : null}
@@ -582,17 +602,43 @@ export function BookingsPage() {
                 <p className="mt-1 truncate text-xs text-muted-foreground">{selectedStations.map((station) => station.name).join(" + ")}</p>
               </div>
             </div>
-            <p className="mb-2 mt-5 text-xs font-medium text-muted-foreground">Payment method</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={useWallet} onClick={() => { setUseWallet(true); triggerCustomerFeedback("payment-select"); }} disabled={balance < total} className={`min-h-[70px] rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
-                <span className="flex items-center justify-between text-xs font-semibold">mygamingslot Wallet {useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
+
+            <p className="mb-2 mt-5 text-xs font-medium text-muted-foreground">Recommended payment</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" aria-pressed={paymentMethod === "upi"} onClick={() => { setPaymentMethod("upi"); triggerCustomerFeedback("payment-select"); }} className={`min-h-[72px] rounded-lg border p-3 text-left transition-colors ${paymentMethod === "upi" ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+                <span className="flex items-center justify-between text-xs font-semibold">UPI (Intent + QR) {paymentMethod === "upi" ? <CheckCircle2 size={15} className="text-primary" /> : <QrCode size={14} className="text-muted-foreground" />}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">GPay, PhonePe, QR scan</span>
+              </button>
+              <button type="button" aria-pressed={paymentMethod === "card"} onClick={() => { setPaymentMethod("card"); triggerCustomerFeedback("payment-select"); }} className={`min-h-[72px] rounded-lg border p-3 text-left transition-colors ${paymentMethod === "card" ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+                <span className="flex items-center justify-between text-xs font-semibold">Cards {paymentMethod === "card" ? <CheckCircle2 size={15} className="text-primary" /> : <CreditCard size={14} className="text-muted-foreground" />}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Visa, RuPay, Mastercard</span>
+              </button>
+            </div>
+
+            <p className="mb-2 mt-3.5 text-xs font-medium text-muted-foreground">Wallet &amp; counter</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" aria-pressed={paymentMethod === "wallet"} onClick={() => { setPaymentMethod("wallet"); triggerCustomerFeedback("payment-select"); }} disabled={balance < total} className={`min-h-[68px] rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${paymentMethod === "wallet" ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+                <span className="flex items-center justify-between text-xs font-semibold">Wallet {paymentMethod === "wallet" ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
                 <span className="mt-1 block font-mono text-xs tabular-nums text-muted-foreground">{formatINR(balance)} available</span>
               </button>
-              <button type="button" aria-pressed={!useWallet} onClick={() => { setUseWallet(false); triggerCustomerFeedback("payment-select"); }} className={`min-h-[70px] rounded-lg border p-3 text-left transition-colors ${!useWallet ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
-                <span className="flex items-center justify-between text-xs font-semibold">Pay at arena {!useWallet ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
+              <button type="button" aria-pressed={paymentMethod === "pay-at-outlet"} onClick={() => { setPaymentMethod("pay-at-outlet"); triggerCustomerFeedback("payment-select"); }} className={`min-h-[68px] rounded-lg border p-3 text-left transition-colors ${paymentMethod === "pay-at-outlet" ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}>
+                <span className="flex items-center justify-between text-xs font-semibold">Pay at arena {paymentMethod === "pay-at-outlet" ? <CheckCircle2 size={15} className="text-primary" /> : null}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">Pay on arrival</span>
               </button>
             </div>
+
+            {paymentMethod === "upi" ? (
+              <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 text-xs">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/35 bg-primary/10 text-primary">
+                  <QrCode size={18} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">Instant UPI app launch or scan</p>
+                  <p className="mt-0.5 text-muted-foreground">Simulated UPI intent for demo checkout — no real bank charge.</p>
+                </div>
+              </div>
+            ) : null}
+
             {balance < total ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-3 text-xs">
                 <span className="text-muted-foreground">
@@ -605,23 +651,30 @@ export function BookingsPage() {
                   onClick={() => {
                     const shortfall = total - balance;
                     topUp(shortfall);
-                    setUseWallet(true);
+                    setPaymentMethod("wallet");
                     triggerCustomerFeedback("wallet-topup-success");
                   }}
-                  className="h-8 gap-1.5 rounded-lg border-primary/40 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/15"
+                  className="h-11 gap-1.5 rounded-lg border-primary/40 bg-primary/10 px-3.5 text-xs font-medium text-primary hover:bg-primary/15"
                 >
-                  <WalletCards size={13} aria-hidden="true" /> Add {formatINR(total - balance)} &amp; use Wallet
+                  <WalletCards size={14} aria-hidden="true" /> Add {formatINR(total - balance)} &amp; use Wallet
                 </Button>
               </div>
             ) : null}
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-              <span className="text-sm font-medium text-muted-foreground">Amount due</span>
-              <span className="font-heading text-2xl font-semibold tabular-nums text-primary">{formatINR(total)}</span>
+
+            <div className="mt-4 space-y-2 border-t border-border pt-3.5">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <ShieldCheck size={13} className="shrink-0 text-primary" aria-hidden="true" />
+                Free cancellation up to 2 hours before start time
+              </p>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-muted-foreground">Amount due</span>
+                <span className="font-heading text-2xl font-semibold tabular-nums text-primary">{formatINR(total)}</span>
+              </div>
             </div>
           </div>
-          <DialogFooter className="mx-0 mb-0 border-border bg-background/40 p-4 sm:px-6">
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => { triggerCustomerFeedback("modal-dismiss"); setCheckoutOpen(false); }} className="h-10 rounded-lg border-border bg-card">Back</Button>
-            <Button type="button" disabled={isSubmitting || holdSecondsLeft <= 0} onClick={confirmBooking} className="h-10 rounded-lg font-semibold">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> Reserving…</> : <><CheckCircle2 size={16} strokeWidth={1.75} /> Confirm booking</>}</Button>
+          <DialogFooter className="mx-0 mb-0 flex flex-col-reverse gap-4 border-border bg-background/40 p-4 sm:flex-row sm:gap-3 sm:px-6">
+            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => { triggerCustomerFeedback("modal-dismiss"); setCheckoutOpen(false); }} className="h-12 w-full rounded-lg border-border bg-card text-sm sm:w-auto sm:min-w-28">Back</Button>
+            <Button type="button" disabled={isSubmitting || holdSecondsLeft <= 0} onClick={confirmBooking} className="h-12 w-full rounded-lg text-sm font-semibold sm:flex-1">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" /> Reserving…</> : <><CheckCircle2 size={16} strokeWidth={1.75} /> Confirm booking</>}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -706,12 +759,12 @@ function BookingList({ title, bookings: items, icon, emptyTitle, emptyText, onVi
                 </div>
               </div>
             </div>
-            <Button type="button" variant="outline" onClick={() => onViewTicket(booking)} className="mt-3 h-9 w-full rounded-lg border-border bg-background/45 text-xs font-medium hover:bg-muted">
+            <Button type="button" variant="outline" onClick={() => onViewTicket(booking)} className="mt-3 h-11 w-full rounded-lg border-border bg-background/45 text-xs font-medium hover:bg-muted">
               View digital ticket <TicketCheck size={14} strokeWidth={1.75} />
             </Button>
           </Card>
         )) : (
-          <EmptyState title={emptyTitle} description={emptyText} action={<Button onClick={() => router.push("/explore")} className="mt-4 h-9 rounded-lg">Explore arenas</Button>} />
+          <EmptyState title={emptyTitle} description={emptyText} action={<Button onClick={() => router.push("/explore")} className="mt-4 h-11 rounded-lg">Explore arenas</Button>} />
         )}
       </div>
     </section>

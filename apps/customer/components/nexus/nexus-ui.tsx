@@ -38,7 +38,7 @@ export function PageIntro({
   const motionIntensity = useExperienceStore((state) => state.animationIntensity);
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: motionDuration(0.22, motionIntensity), ease: [0.22, 1, 0.36, 1] }}
       className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between"
@@ -71,11 +71,11 @@ export function SectionHeading({
         {detail ? <p className="mt-1 text-sm text-muted-foreground">{detail}</p> : null}
       </div>
       {href ? (
-        <Link href={href} className="flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary/80">
+        <Link href={href} className="inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-sm font-medium text-primary transition-colors hover:text-primary/80">
           See all <ChevronRight size={16} strokeWidth={1.75} />
         </Link>
       ) : onClick ? (
-        <Button variant="ghost" onClick={onClick} className="h-9 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary">
+        <Button variant="ghost" onClick={onClick} className="h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary">
           See all <ChevronRight size={16} strokeWidth={1.75} />
         </Button>
       ) : null}
@@ -196,16 +196,23 @@ export function ArenaCard({
             }}
             aria-label={isFavorite ? "Remove " + arena.name + " from favourites" : "Save " + arena.name + " to favourites"}
             aria-pressed={isFavorite}
-            className={"absolute right-3 top-3 grid size-9 place-items-center rounded-lg border border-white/15 backdrop-blur-sm transition-colors " + (isFavorite ? "bg-primary text-primary-foreground" : "bg-black/55 text-white hover:bg-black/75")}
+            className={"absolute right-3 top-3 grid size-11 place-items-center rounded-lg border border-white/15 backdrop-blur-sm transition-colors " + (isFavorite ? "bg-primary text-primary-foreground" : "bg-black/60 text-white hover:bg-black/80")}
           >
-            <Heart size={16} strokeWidth={1.75} fill={isFavorite ? "currentColor" : "none"} />
+            <Heart size={17} strokeWidth={1.75} fill={isFavorite ? "currentColor" : "none"} />
           </motion.button>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
-            <div className="flex items-center gap-1.5 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              <MapPin size={13} strokeWidth={1.75} className="text-primary" /> {arena.distance}
-            </div>
-            <div className="flex items-center gap-1 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm">
-              <Star size={13} className="fill-primary text-primary" /> {arena.rating}
+            <a
+              href={arena.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => event.stopPropagation()}
+              className="pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded-md bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:text-primary"
+            >
+              <MapPin size={13} strokeWidth={1.75} className="text-primary" aria-hidden="true" />
+              <span>{arena.distance} · Map</span>
+            </a>
+            <div className="flex items-center gap-1 rounded-md bg-black/65 px-2.5 py-1.5 text-xs font-medium tabular-nums text-white backdrop-blur-sm">
+              <Star size={13} className="fill-primary text-primary" aria-hidden="true" /> {arena.rating}
               <span className="text-white/75">({arena.reviews})</span>
             </div>
           </div>
@@ -214,8 +221,8 @@ export function ArenaCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h3 className="truncate font-heading text-base font-semibold transition-colors group-hover:text-primary">{arena.name}</h3>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <MapPin size={14} strokeWidth={1.75} /> {arena.neighborhood}
+              <p className="mt-1 truncate text-sm text-muted-foreground">
+                {arena.neighborhood}
               </p>
               <p className="mt-1.5 font-mono text-xs text-muted-foreground">
                 {arena.platforms.join(" · ")} · {arena.supportedGameIds.length} featured titles
@@ -237,7 +244,7 @@ export function ArenaCard({
                 triggerCustomerFeedback("tap");
                 onBook(arena);
               }}
-              className="h-9 rounded-lg px-3.5 text-xs font-semibold sm:text-sm"
+              className="h-11 rounded-lg px-4 text-xs font-semibold sm:text-sm"
             >
               Book now <ArrowRight size={15} strokeWidth={1.75} />
             </Button>

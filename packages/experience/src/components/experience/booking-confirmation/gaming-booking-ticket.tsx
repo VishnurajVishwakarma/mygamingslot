@@ -76,7 +76,11 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
   const durationLabel = details.durationLabel ?? `${details.duration} hour${details.duration === 1 ? "" : "s"}`;
   const endTime = details.endTime ?? getEndTime(details.startTime, details.duration);
   const paymentLabel = details.paymentStatus === "paid"
-    ? "Paid · MyGamingSlot Wallet"
+    ? details.paymentMethod === "upi"
+      ? "Paid · UPI"
+      : details.paymentMethod === "card"
+        ? "Paid · Card"
+        : "Paid · MyGamingSlot Wallet"
     : details.paymentStatus === "due"
       ? "Due at arena"
       : details.paymentStatus === "refund-pending"
@@ -127,11 +131,11 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
   return (
     <section aria-label="Your digital gaming ticket" className="gaming-ticket-print w-full text-left text-[#F5F1E9]">
       <header className="mb-4 flex items-center justify-between gap-2">
-        <Button type="button" variant="ghost" onClick={onBack} className="h-10 min-w-10 rounded-xl px-2.5 text-[#D3DEDA] hover:bg-[#25424B] hover:text-white" aria-label="Back from your gaming ticket">
+        <Button type="button" variant="ghost" onClick={onBack} className="h-11 min-w-11 rounded-xl px-3 text-[#D3DEDA] hover:bg-[#25424B] hover:text-white" aria-label="Back from your gaming ticket">
           <ArrowLeft size={17} aria-hidden="true" /><span className="hidden min-[370px]:inline">Back</span>
         </Button>
         <h2 className="flex-1 whitespace-nowrap text-center font-heading text-sm font-bold tracking-tight sm:text-base">Your Gaming Ticket</h2>
-        <Button type="button" variant="outline" onClick={shareTicket} className="gaming-ticket-action h-10 rounded-xl border-[#52737A]/70 bg-transparent px-3 text-xs text-[#F5F1E9] hover:bg-[#25424B]">
+        <Button type="button" variant="outline" onClick={shareTicket} className="gaming-ticket-action h-11 min-w-11 rounded-xl border-[#52737A]/70 bg-transparent px-3.5 text-xs text-[#F5F1E9] hover:bg-[#25424B]">
           <Share2 size={14} aria-hidden="true" /> <span className="hidden min-[370px]:inline">Share</span>
         </Button>
       </header>
@@ -176,7 +180,7 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
             <div className="flex min-w-0 items-center gap-2">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#25424B] text-[#D39B79]"><Copy size={14} aria-hidden="true" /></span>
               <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#ACBCBA]">Booking ID</p><p className="mt-0.5 truncate font-mono text-xs font-bold tracking-wide">{details.reference}</p></div>
-              <Button type="button" variant="ghost" size="icon" onClick={copyReference} aria-label="Copy booking ID" className="gaming-ticket-action size-8 shrink-0 rounded-lg text-[#D3DEDA] hover:bg-[#25424B]"><Copy size={13} /></Button>
+              <Button type="button" variant="ghost" size="icon" onClick={copyReference} aria-label="Copy booking ID" className="gaming-ticket-action size-11 shrink-0 rounded-lg text-[#D3DEDA] hover:bg-[#25424B]"><Copy size={15} /></Button>
             </div>
             <div className="flex min-w-0 items-center gap-2 rounded-xl border border-dashed border-[#52737A]/55 px-2.5 py-2 sm:px-3">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#25424B] text-[#D39B79]"><TicketCheck size={15} aria-hidden="true" /></span>
@@ -205,17 +209,17 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
         </footer>
       </Card>
 
-      <div className="gaming-ticket-action mt-3 grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((value) => !value)} className="h-10 rounded-xl border-[#52737A]/65 bg-transparent text-[10px] text-[#F5F1E9] hover:bg-[#25424B]">
+      <div className="gaming-ticket-action mt-3 grid grid-cols-2 gap-2.5">
+        <Button type="button" variant="outline" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((value) => !value)} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
           Booking details <ChevronDown size={13} className={detailsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
         </Button>
-        <Button type="button" variant="outline" onClick={() => window.print()} className="h-10 rounded-xl border-[#52737A]/65 bg-transparent text-[10px] text-[#F5F1E9] hover:bg-[#25424B]">
+        <Button type="button" variant="outline" onClick={() => window.print()} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
           Save as PDF <ArrowDownToLine size={13} />
         </Button>
-        <Button type="button" variant="outline" onClick={onContactArena} className="h-10 rounded-xl border-[#52737A]/65 bg-transparent text-[10px] text-[#F5F1E9] hover:bg-[#25424B]">
+        <Button type="button" variant="outline" onClick={onContactArena} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
           Contact arena <MapPin size={13} />
         </Button>
-        <Button type="button" variant="outline" onClick={onSupport} className="h-10 rounded-xl border-[#52737A]/65 bg-transparent text-[10px] text-[#F5F1E9] hover:bg-[#25424B]">
+        <Button type="button" variant="outline" onClick={onSupport} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
           Get support <Headset size={13} />
         </Button>
       </div>
@@ -229,33 +233,33 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
         </div>
       ) : null}
 
+      <div className="gaming-ticket-action mt-6 grid grid-cols-2 gap-3">
+        <Button type="button" onClick={onMyBookings} className="h-12 rounded-xl bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">
+          My bookings <Check size={14} />
+        </Button>
+        <Button type="button" variant="outline" onClick={onMarketplace ?? onBack} className="h-12 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">{onMarketplace ? <>Find an arena <ArrowRight size={14} /></> : "Back to bookings"}</Button>
+      </div>
+
       {onCancel && !isCancelled && !isCompleted ? (
         details.cancellationEligible ? (
-      <div className="gaming-ticket-action mt-3">
+          <div className="gaming-ticket-action mt-6 border-t border-[#52737A]/35 pt-6">
             {cancelPrompt ? (
-              <div role="alertdialog" aria-labelledby="cancel-ticket-title" aria-describedby="cancel-ticket-description" className="rounded-2xl border border-[#B07C68]/50 bg-[#533C38]/30 p-3">
+              <div role="alertdialog" aria-labelledby="cancel-ticket-title" aria-describedby="cancel-ticket-description" className="rounded-2xl border border-[#B07C68]/50 bg-[#533C38]/30 p-3.5">
                 <p id="cancel-ticket-title" className="text-xs font-bold text-[#F0C2AF]">Cancel this gaming reservation?</p>
-                <p id="cancel-ticket-description" className="mt-1 text-[10px] leading-4 text-[#D9BCB2]">The selected stations will be released. Prepaid refund handling is not connected in this demo.</p>
-                <div className="mt-3 flex gap-2">
-                  <Button type="button" variant="outline" onClick={() => setCancelPrompt(false)} className="h-9 flex-1 rounded-lg border-[#52737A]/70 bg-transparent text-xs text-[#F5F1E9]">Keep booking</Button>
-                  <Button type="button" onClick={confirmCancellation} className="h-9 flex-1 rounded-lg bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">Cancel reservation</Button>
+                <p id="cancel-ticket-description" className="mt-1 text-xs leading-4 text-[#D9BCB2]">The selected stations will be released. Prepaid refund handling is not connected in this demo.</p>
+                <div className="mt-3 flex gap-3">
+                  <Button type="button" variant="outline" onClick={() => setCancelPrompt(false)} className="h-11 flex-1 rounded-lg border-[#52737A]/70 bg-transparent text-xs text-[#F5F1E9]">Keep booking</Button>
+                  <Button type="button" onClick={confirmCancellation} className="h-11 flex-1 rounded-lg bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">Cancel reservation</Button>
                 </div>
               </div>
             ) : (
-              <Button type="button" variant="ghost" onClick={() => setCancelPrompt(true)} className="h-10 w-full rounded-xl text-xs text-[#D9A88F] hover:bg-[#533C38]/30 hover:text-[#F0C2AF]">Cancel reservation</Button>
+              <Button type="button" variant="ghost" onClick={() => setCancelPrompt(true)} className="h-11 w-full rounded-xl text-xs text-[#D9A88F] hover:bg-[#533C38]/30 hover:text-[#F0C2AF]">Cancel reservation</Button>
             )}
           </div>
         ) : (
-          <p className="gaming-ticket-action mt-3 text-center text-[10px] text-[#ACBCBA]">{details.cancellationEligible === false ? "The 2-hour cancellation window has closed." : "Cancellation eligibility can't be verified for this sample booking."}</p>
+          <p className="gaming-ticket-action mt-6 text-center text-xs text-[#ACBCBA]">{details.cancellationEligible === false ? "The 2-hour cancellation window has closed." : "Cancellation eligibility can't be verified for this sample booking."}</p>
         )
       ) : null}
-
-      <div className="gaming-ticket-action mt-3 grid grid-cols-2 gap-2">
-        <Button type="button" onClick={onMyBookings} className="h-11 rounded-xl bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">
-          My bookings <Check size={14} />
-        </Button>
-          <Button type="button" variant="outline" onClick={onMarketplace ?? onBack} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">{onMarketplace ? <>Find an arena <ArrowRight size={14} /></> : "Back to bookings"}</Button>
-      </div>
       {notice ? <p role="status" aria-live="polite" className="mt-2 text-center text-[10px] text-[#D6C5B8]">{notice}</p> : null}
       <p className="mt-4 text-center text-[9px] font-semibold tracking-[-.02em] text-[#ACBCBA]">mygamingslot<span className="text-[#D39B79]">.</span> <span className="font-normal">· Game on. Get there early.</span></p>
     </section>

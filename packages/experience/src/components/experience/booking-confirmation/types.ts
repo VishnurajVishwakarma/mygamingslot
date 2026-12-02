@@ -21,6 +21,6 @@ export type BookingPassDetails = {
   bookingStatus?: "confirmed" | "cancelled" | "completed";
   cancellationEligible?: boolean;
   paymentStatus: "paid" | "due" | "refund-pending" | "void";
-  paymentMethod: "wallet" | "pay-at-outlet";
+  paymentMethod: "upi" | "card" | "wallet" | "pay-at-outlet";
   checkInQr?: string;
 };

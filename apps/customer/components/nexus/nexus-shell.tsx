@@ -61,7 +61,7 @@ function LocationSelect() {
             return !current;
           });
         }}
-        className="h-9 gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted"
+        className="h-11 gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted"
       >
         <MapPin size={16} strokeWidth={1.75} className="text-muted-foreground" />
         <span className="sr-only">Current city: </span><span>{city}</span>
@@ -163,16 +163,16 @@ export function NexusShell({ children }: { children: ReactNode }) {
               <form
                 onSubmit={submitSearch}
                 role="search"
-                className="hidden w-[min(22vw,240px)] items-center gap-2 rounded-lg border border-border bg-card px-3 lg:flex"
+                className="hidden h-11 w-[min(22vw,248px)] items-center gap-2 rounded-lg border border-border bg-card px-3 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35 lg:flex"
               >
-                <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" />
+                <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onFocus={() => triggerCustomerFeedback("search-open")}
                   aria-label="Search arenas and games"
-                  placeholder="Search"
-                  className="h-9 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+                  placeholder="Search arenas or games"
+                  className="h-full border-0 bg-transparent px-0 text-sm shadow-none outline-none focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0"
                 />
               </form>
               <LocationSelect />
@@ -185,23 +185,45 @@ export function NexusShell({ children }: { children: ReactNode }) {
                   triggerCustomerFeedback("settings-toggle");
                   setTheme(theme === "dark" ? "light" : "dark");
                 }}
-                className="size-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                {theme === "dark" ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
+                {theme === "dark" ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
               </Button>
               <Link
                 href="/profile"
-                className="hidden size-9 items-center justify-center rounded-lg border border-border bg-muted font-heading text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 sm:flex"
+                className="hidden size-11 items-center justify-center rounded-lg border border-border bg-muted font-heading text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 sm:flex"
               >
                 <span aria-hidden="true">AM</span>
                 <span className="sr-only">Open profile</span>
               </Link>
             </div>
           </div>
+          {pathname === "/" ? (
+            <div className="mx-auto max-w-[1440px] px-4 pb-3 sm:px-6 lg:hidden">
+              <form
+                onSubmit={submitSearch}
+                role="search"
+                className="flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35"
+              >
+                <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onFocus={() => triggerCustomerFeedback("search-open")}
+                  aria-label="Search arenas or games"
+                  placeholder="Search arenas, games, or areas"
+                  className="h-full flex-1 border-0 bg-transparent px-0 text-sm shadow-none outline-none focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0"
+                />
+                <Button type="submit" size="sm" className="h-9 rounded-md px-3 text-xs font-semibold">
+                  Find
+                </Button>
+              </form>
+            </div>
+          ) : null}
         </header>
         <main
           id="main-content"
-          className="mx-auto min-h-[calc(100dvh-120px)] w-full max-w-[1440px] px-4 pb-24 pt-6 sm:px-6 lg:min-h-[calc(100dvh-64px)] lg:px-10 lg:pb-12 lg:pt-8"
+          className="mx-auto min-h-[calc(100dvh-120px)] w-full max-w-[1440px] px-4 pb-28 pt-5 sm:px-6 lg:min-h-[calc(100dvh-64px)] lg:px-10 lg:pb-12 lg:pt-8"
         >
           {!isOnline ? (
             <div role="status" aria-live="polite" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-foreground">
@@ -226,7 +248,7 @@ export function NexusShell({ children }: { children: ReactNode }) {
           aria-label="Mobile navigation"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur-md lg:hidden"
         >
-          <ul className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+          <ul className="mx-auto grid max-w-xl grid-cols-5 gap-2">
             {navigation.map(({ label, href, icon: Icon }) => {
               const active = pathname === href;
               return (
@@ -238,7 +260,7 @@ export function NexusShell({ children }: { children: ReactNode }) {
                     }}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-xs font-medium transition-colors " +
+                      "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors " +
                       (active ? "bg-muted text-primary" : "text-muted-foreground hover:text-foreground")
                     }
                   >
