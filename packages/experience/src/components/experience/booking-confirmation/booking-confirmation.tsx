@@ -113,7 +113,7 @@ export function BookingConfirmationDialog({ open, onOpenChange, status, details,
           <AnimatePresence mode="wait">
             {showMessage ? (
               <motion.div key={`${status}-message`} initial={motionOff ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={motionOff ? undefined : { opacity: 0, y: -4 }} transition={{ duration: motionOff ? 0.12 : 0.32, ease: "easeOut" }} className="mt-4 text-center">
-                <p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#D39B79]">{isConfirmed ? "MYGAMINGSLOT SIGNATURE BOOKING" : pending ? "RESERVATION STATUS" : status === "expired" ? "TIME WINDOW ENDED" : "BOOKING NOT CONFIRMED"}</p>
+                <p className="text-[13px] font-bold uppercase tracking-[.14em] text-[#D39B79]">{isConfirmed ? "MYGAMINGSLOT BOOKING PASS" : pending ? "RESERVATION STATUS" : status === "expired" ? "TIME WINDOW ENDED" : "BOOKING NOT CONFIRMED"}</p>
                 <h2 className="mt-2 font-heading text-[25px] font-bold tracking-tight text-[#F5F1E9] sm:text-[28px]">{visibleTitle}</h2>
                 <p className="mt-1 text-sm text-[#ACBCBA]">{visibleDescription}</p>
               </motion.div>
@@ -135,15 +135,15 @@ export function BookingConfirmationDialog({ open, onOpenChange, status, details,
           ) : null}
 
           {!isConfirmed ? (
-            <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2">
-              {status === "failed" || status === "expired" ? <Button type="button" onClick={onRetry} className="h-11 rounded-xl bg-[#BD7955] font-bold text-[#14272F] hover:bg-[#D39B79]">Choose another time <RotateCcw size={15} /></Button> : null}
-              {!pending ? <Button type="button" variant="outline" onClick={onMarketplace} className="h-10 rounded-xl border-[#52737A] bg-transparent text-[#F5F1E9] hover:bg-[#25424B]">Back to arenas <Gamepad2 size={15} /></Button> : null}
+            <div className="mx-auto mt-5 flex max-w-sm flex-col gap-3">
+              {status === "failed" || status === "expired" ? <Button type="button" onClick={onRetry} className="min-h-12 rounded-xl bg-[#D08762] font-bold text-[#0D1418] hover:bg-[#DF9A76]">Choose another time <RotateCcw size={15} /></Button> : null}
+              {!pending ? <Button type="button" variant="outline" onClick={onMarketplace} className="min-h-11 rounded-xl border-[#52737A] bg-transparent text-[#F5F1E9] hover:bg-[#25424B]">Back to arenas <Gamepad2 size={15} /></Button> : null}
             </div>
           ) : null}
 
-          <div className="mt-5 flex items-center justify-center gap-2 border-t border-[#355760]/80 pt-3">
-            <span className="text-[11px] font-bold tracking-[-.04em] text-[#F5F1E9]">mygamingslot<span className="text-[#D39B79]">.</span></span>
-            <span className="text-[9px] text-[#ACBCBA]">Sound and vibration are optional. This frontend demo saves reservations in this browser.</span>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-[#355760]/80 pt-3">
+            <span className="text-[13px] font-bold tracking-[-.02em] text-[#F5F1E9]">mygamingslot<span className="text-[#D39B79]">.</span></span>
+            <span className="text-[13px] text-[#ACBCBA]">Sound and vibration are optional. Demo reservations save locally.</span>
           </div>
         </div>
       </DialogContent>

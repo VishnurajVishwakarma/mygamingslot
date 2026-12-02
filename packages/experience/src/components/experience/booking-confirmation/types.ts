@@ -18,6 +18,12 @@ export type BookingPassDetails = {
   duration: number;
   durationLabel?: string;
   total: number;
+  baseAmount?: number;
+  gstAmount?: number;
+  platformFee?: number;
+  venueGstin?: string;
+  sacCode?: string;
+  invoiceNumber?: string;
   bookingStatus?: "confirmed" | "cancelled" | "completed";
   cancellationEligible?: boolean;
   paymentStatus: "paid" | "due" | "refund-pending" | "void";

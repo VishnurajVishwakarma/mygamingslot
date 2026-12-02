@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Check, ChevronRight, Edit3, Gamepad2, Heart, MapPin, ShieldCheck, Sun, Trophy } from "lucide-react";
+import { Bell, Check, ChevronRight, Edit3, Gamepad2, Heart, MapPin, ShieldCheck, Sun, Trash2, Trophy } from "lucide-react";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Card } from "@nexus/ui/components/ui/card";
 import { Input } from "@nexus/ui/components/ui/input";
@@ -67,12 +68,12 @@ export function ProfilePage() {
             </div>
             {isEditing ? (
               <div className="flex w-full gap-2 sm:w-auto">
-                <Input aria-label="Gamer name" value={draftName} onChange={(event) => setDraftName(event.target.value)} className="h-9 min-w-0 border-border bg-background sm:w-48" />
-                <Button type="button" onClick={saveProfile} className="h-9 rounded-lg"><Check size={15} strokeWidth={1.75} /> Save</Button>
-                <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("close"); setDraftName(name); setIsEditing(false); }} className="h-9 rounded-lg border-border bg-background text-foreground hover:bg-muted">Cancel</Button>
+                <Input aria-label="Gamer name" value={draftName} onChange={(event) => setDraftName(event.target.value)} className="h-11 min-w-0 border-border bg-background sm:w-48" />
+                <Button type="button" onClick={saveProfile} className="min-h-11 rounded-lg"><Check size={15} strokeWidth={1.75} /> Save</Button>
+                <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("close"); setDraftName(name); setIsEditing(false); }} className="min-h-11 rounded-lg border-border bg-background text-foreground hover:bg-muted">Cancel</Button>
               </div>
             ) : (
-              <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("open"); setIsEditing(true); }} className="h-9 shrink-0 rounded-lg border-border bg-background text-foreground hover:bg-muted">
+              <Button type="button" variant="outline" onClick={() => { triggerCustomerFeedback("open"); setIsEditing(true); }} className="min-h-11 shrink-0 rounded-lg border-border bg-background text-foreground hover:bg-muted">
                 <Edit3 size={15} strokeWidth={1.75} /> Edit profile
               </Button>
             )}
@@ -112,15 +113,15 @@ export function ProfilePage() {
                       <p className="mt-1 truncate text-xs text-muted-foreground">{arena.neighborhood}</p>
                       <p className="mt-1.5 font-mono text-xs font-semibold tabular-nums text-primary">{formatINR(arena.price)}<span className="font-sans font-normal text-muted-foreground"> / hr</span></p>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <button type="button" onClick={() => { toggleFavorite(arena.id); triggerCustomerFeedback("favorite-remove"); }} aria-label={"Remove " + arena.name + " from saved arenas"} className="grid size-8 place-items-center rounded-lg text-primary hover:bg-primary/10"><Heart size={16} strokeWidth={1.75} fill="currentColor" /></button>
-                      <button type="button" onClick={() => { selectArena(arena.id); triggerCustomerFeedback("navigation"); router.push("/bookings"); }} className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary" aria-label={"Book " + arena.name}><ChevronRight size={16} strokeWidth={1.75} /></button>
+                    <div className="flex flex-col items-end gap-2">
+                      <button type="button" onClick={() => { toggleFavorite(arena.id); triggerCustomerFeedback("favorite-remove"); }} aria-label={"Remove " + arena.name + " from saved arenas"} className="grid size-11 place-items-center rounded-lg text-primary hover:bg-primary/10"><Heart size={16} strokeWidth={1.75} fill="currentColor" /></button>
+                      <button type="button" onClick={() => { selectArena(arena.id); triggerCustomerFeedback("navigation"); router.push("/bookings"); }} className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary" aria-label={"Book " + arena.name}><ChevronRight size={16} strokeWidth={1.75} /></button>
                     </div>
                   </Card>
                 ))}
               </div>
             ) : (
-              <EmptyState title="No saved arenas yet" description="Save an arena you like and it will appear here" action={<Button type="button" onClick={() => router.push("/explore")} className="mt-4 h-9 rounded-lg">Explore arenas</Button>} />
+              <EmptyState title="No saved arenas yet" description="Save an arena you like and it will appear here" action={<Button type="button" onClick={() => router.push("/explore")} className="mt-4 min-h-11 rounded-lg">Explore arenas</Button>} />
             )}
           </section>
 
@@ -142,7 +143,7 @@ export function ProfilePage() {
                   </Card>
                 ))}
               </div>
-            ) : <EmptyState title="No sessions yet" description="Book your first station to build your arena history" action={<Button onClick={() => router.push("/explore")} className="mt-4 h-9 rounded-lg">Find an arena</Button>} />}
+            ) : <EmptyState title="No sessions yet" description="Book your first station to build your arena history" action={<Button onClick={() => router.push("/explore")} className="mt-4 min-h-11 rounded-lg">Find an arena</Button>} />}
           </section>
         </div>
 
@@ -188,11 +189,36 @@ export function ProfilePage() {
               <SettingRow icon={<Bell size={16} strokeWidth={1.75} />} title="Booking reminders" description="Heads-up before your session starts" checked={reminders} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setReminders(enabled); }} />
               <SettingRow icon={<Gamepad2 size={16} strokeWidth={1.75} />} title="Arena updates" description="New venues and events near you" checked={news} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setNews(enabled); }} />
               <SettingRow icon={<Sun size={16} strokeWidth={1.75} />} title="Light appearance" description="Use the warm ivory theme in this browser" checked={theme === "light"} onCheckedChange={(enabled) => { triggerCustomerFeedback("settings-toggle"); setTheme(enabled ? "light" : "dark"); }} />
-              <button type="button" onClick={() => { triggerCustomerFeedback("notification"); notify("Your privacy settings are up to date."); }} className="flex min-h-16 w-full items-center gap-3 text-left">
-                <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground"><ShieldCheck size={16} strokeWidth={1.75} /></span>
-                <span className="flex-1"><span className="block text-sm font-medium">Privacy and security</span><span className="mt-0.5 block text-xs text-muted-foreground">Account data and controls</span></span>
+              <Link
+                href="/privacy"
+                className="flex min-h-16 w-full items-center gap-3 text-left transition-colors hover:text-primary"
+              >
+                <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+                  <ShieldCheck size={16} strokeWidth={1.75} />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm font-medium">Privacy and security</span>
+                  <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                    DPDP consent notice, data export &amp; nominee rights
+                  </span>
+                </span>
                 <ChevronRight size={16} strokeWidth={1.75} className="text-muted-foreground" />
-              </button>
+              </Link>
+              <Link
+                href="/delete-account"
+                className="flex min-h-16 w-full items-center gap-3 text-left text-[#F87171] transition-colors hover:text-[#F87171]/85"
+              >
+                <span className="grid size-8 place-items-center rounded-lg bg-[#F87171]/12 text-[#F87171]">
+                  <Trash2 size={16} strokeWidth={1.75} />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">Delete my account &amp; data</span>
+                  <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                    Erase local data &amp; submit a DPDP erasure request
+                  </span>
+                </span>
+                <ChevronRight size={16} strokeWidth={1.75} />
+              </Link>
             </Card>
             <div className="mt-4"><ExperiencePreferences /></div>
           </section>

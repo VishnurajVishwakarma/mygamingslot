@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@nexus/ui", "@nexus/experience", "@nexus/design-tokens"],
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -15,6 +24,25 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "mygamingslot.com" }],
+        destination: "https://www.mygamingslot.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          { type: "host", value: "www.mygamingslot.com" },
+          { type: "header", key: "x-forwarded-proto", value: "http" },
+        ],
+        destination: "https://www.mygamingslot.com/:path*",
+        permanent: true,
+      },
+    ];
   },
   async rewrites() {
     const studioOrigin = (process.env.NEXUS_STUDIO_ORIGIN ?? "http://127.0.0.1:3001").replace(/\/+$/, "");

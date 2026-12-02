@@ -7,6 +7,151 @@
 @source '../../../packages/ui/src/**/*.{ts,tsx}';
 @source '../../../packages/experience/src/**/*.{ts,tsx}';
 
+:root {
+  --bg-canvas: #0D1418;
+  --bg-surface: #141E24;
+  --bg-elevated: #1B2830;
+  --border-subtle: #24343E;
+
+  --accent-copper: #D08762;
+  --accent-copper-hover: #DF9A76;
+
+  --text-primary: #EFF2F4;
+  --text-secondary: #9BAAB3;
+  --text-muted: #7F919C;
+
+  --state-available: #34D399;
+  --state-held: #FBBF24;
+  --state-booked: #F87171;
+  --state-maintenance: #94A3B8;
+
+  --font-sans: var(--font-plus-jakarta-sans), 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body {
+  font-family: var(--font-plus-jakarta-sans), 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+@media (min-width: 1024px) {
+  body {
+    font-size: 16px;
+  }
+}
+
+.nexus-app {
+  isolation: isolate;
+  overflow-x: clip;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-elevated);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-copper);
+  --primary-foreground: #0D1418;
+  --secondary: var(--bg-elevated);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-elevated);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--bg-elevated);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--state-booked);
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--accent-copper);
+  --nexus-bg: var(--bg-canvas);
+  --nexus-surface: var(--bg-surface);
+  --nexus-elevated: var(--bg-elevated);
+  --nexus-accent: var(--accent-copper);
+  --nexus-teal: var(--text-secondary);
+  --nexus-muted: var(--text-muted);
+  --nexus-border: var(--border-subtle);
+}
+
+html[data-nexus-theme="light"] .nexus-app {
+  --bg-canvas: #F8F6F1;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EDE9E0;
+  --border-subtle: rgb(20 25 29 / 0.14);
+  --text-primary: #14191D;
+  --text-secondary: #49545C;
+  --text-muted: #5C666E;
+  --accent-copper: #9E532E;
+  --accent-copper-hover: #884524;
+  --background: #F8F6F1;
+  --foreground: #14191D;
+  --card: #FFFFFF;
+  --card-foreground: #14191D;
+  --popover: #FFFFFF;
+  --popover-foreground: #14191D;
+  --primary: #9E532E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDE9E0;
+  --secondary-foreground: #14191D;
+  --muted: #EDE9E0;
+  --muted-foreground: #49545C;
+  --accent: #E8E3D9;
+  --accent-foreground: #14191D;
+  --border: rgb(20 25 29 / 0.12);
+  --input: rgb(20 25 29 / 0.16);
+}
+
+.nexus-app h1,
+.nexus-app h2,
+.nexus-app h3,
+.nexus-app .font-heading {
+  font-family: var(--font-space-grotesk), 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.nexus-app .font-mono,
+.nexus-app .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary & Secondary CTA surfaces */
+.nexus-btn-primary {
+  background-color: var(--accent-copper);
+  color: #0D1418;
+  font-weight: 700;
+}
+.nexus-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-copper-hover);
+}
+html[data-nexus-theme="light"] .nexus-btn-primary {
+  color: #FFFFFF;
+}
+
+.nexus-btn-secondary {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+.nexus-btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent-copper) 55%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--bg-elevated) 85%, #ffffff 6%);
+}
+
+/* Single outer focus ring on search pill without inner input outline clash */
+.nexus-search-pill {
+  transition: border-color 150ms var(--ease-standard), box-shadow 150ms var(--ease-standard);
+}
+.nexus-search-pill:focus-within {
+  border-color: var(--accent-copper);
+  box-shadow: 0 0 0 3px rgba(208, 135, 98, 0.28);
+}
+.nexus-app .nexus-search-pill input,
+.nexus-app .nexus-search-pill input:focus,
+.nexus-app .nexus-search-pill input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
 html[data-customer-motion="reduced"] .nexus-page-transition {
   animation-duration: 160ms;
 }

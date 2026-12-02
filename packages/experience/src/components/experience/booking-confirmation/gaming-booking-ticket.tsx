@@ -56,8 +56,8 @@ function TicketFact({ label, value, icon: Icon }: { label: string; value: string
     <div className="flex min-w-0 items-start gap-2.5">
       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border border-[#52737A]/35 bg-[#25424B] text-[#D39B79]"><Icon size={15} aria-hidden="true" /></span>
       <div className="min-w-0">
-        <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#ACBCBA]">{label}</p>
-        <p className="mt-1 break-words text-xs font-semibold leading-5 text-[#F5F1E9]">{value}</p>
+        <p className="text-[13px] font-semibold text-[#ACBCBA]">{label}</p>
+        <p className="mt-0.5 break-words text-[13px] font-semibold leading-5 text-[#F5F1E9]">{value}</p>
       </div>
     </div>
   );
@@ -77,15 +77,21 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
   const endTime = details.endTime ?? getEndTime(details.startTime, details.duration);
   const paymentLabel = details.paymentStatus === "paid"
     ? details.paymentMethod === "upi"
-      ? "Paid · UPI"
+      ? "Paid · UPI (Zoho)"
       : details.paymentMethod === "card"
-        ? "Paid · Card"
-        : "Paid · MyGamingSlot Wallet"
+        ? "Paid · Card (Zoho)"
+        : "Paid · Direct"
     : details.paymentStatus === "due"
-      ? "Due at arena"
+      ? "Due at café"
       : details.paymentStatus === "refund-pending"
-        ? "Refund status unavailable"
+        ? "Refund initiated (5–7 business days)"
         : "Not charged";
+  const baseAmount = details.baseAmount ?? Math.round((details.total * 100) / 118);
+  const gstAmount = details.gstAmount ?? (details.total - baseAmount);
+  const platformFee = details.platformFee ?? 0;
+  const venueGstin = details.venueGstin ?? "[VENUE_GSTIN]";
+  const sacCode = details.sacCode ?? "999652";
+  const invoiceNumber = details.invoiceNumber ?? `MGS-INV-${details.reference.replace(/[^A-Z0-9]/gi, "")}`;
 
   async function shareTicket() {
     const shareText = `MyGamingSlot ticket ${details.reference} · ${details.gameName ?? details.platform} at ${details.arenaName} · ${details.date}, ${details.startTime}–${endTime}`;
@@ -179,48 +185,71 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
           <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#52737A]/45 bg-[#19333C] p-3 sm:grid-cols-2 sm:items-center sm:p-3.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#25424B] text-[#D39B79]"><Copy size={14} aria-hidden="true" /></span>
-              <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#ACBCBA]">Booking ID</p><p className="mt-0.5 truncate font-mono text-xs font-bold tracking-wide">{details.reference}</p></div>
-              <Button type="button" variant="ghost" size="icon" onClick={copyReference} aria-label="Copy booking ID" className="gaming-ticket-action size-11 shrink-0 rounded-lg text-[#D3DEDA] hover:bg-[#25424B]"><Copy size={15} /></Button>
+              <div className="min-w-0"><p className="text-[13px] font-semibold text-[#ACBCBA]">Booking ID</p><p className="mt-0.5 truncate font-mono text-[13px] font-bold tracking-wide">{details.reference}</p></div>
+              <Button type="button" variant="ghost" size="icon" onClick={copyReference} aria-label="Copy booking ID" className="gaming-ticket-action size-11 shrink-0 rounded-lg text-[#D3DEDA] hover:bg-[#25424B]"><Copy size={16} /></Button>
             </div>
             <div className="flex min-w-0 items-center gap-2 rounded-xl border border-dashed border-[#52737A]/55 px-2.5 py-2 sm:px-3">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#25424B] text-[#D39B79]"><TicketCheck size={15} aria-hidden="true" /></span>
-              <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.11em] text-[#ACBCBA]">Check-in code</p><p className="mt-0.5 text-[10px] font-semibold leading-4">QR unavailable in this demo</p></div>
+              <div className="min-w-0"><p className="text-[13px] font-semibold text-[#ACBCBA]">Check-in code</p><p className="mt-0.5 text-[13px] font-semibold leading-4">Show booking ID at desk</p></div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:col-span-2">
-              <div><p className="text-[9px] font-bold uppercase tracking-[.11em] text-[#ACBCBA]">Payment</p><p className={`mt-1 text-[10px] font-bold ${details.paymentStatus === "paid" ? "text-[#C6DFA7]" : "text-[#E1C59E]"}`}>{paymentLabel}</p></div>
-              <div><p className="text-[9px] font-bold uppercase tracking-[.11em] text-[#ACBCBA]">Booking</p><p className={`mt-1 text-[10px] font-bold ${isCancelled ? "text-[#F0C2AF]" : "text-[#C6DFA7]"}`}>{isCancelled ? "Cancelled" : isCompleted ? "Completed" : "Confirmed"}</p></div>
+              <div><p className="text-[13px] font-semibold text-[#ACBCBA]">Payment</p><p className={`mt-1 text-[13px] font-bold ${details.paymentStatus === "paid" ? "text-[#C6DFA7]" : "text-[#E1C59E]"}`}>{paymentLabel}</p></div>
+              <div><p className="text-[13px] font-semibold text-[#ACBCBA]">Booking</p><p className={`mt-1 text-[13px] font-bold ${isCancelled ? "text-[#F0C2AF]" : "text-[#C6DFA7]"}`}>{isCancelled ? "Cancelled" : isCompleted ? "Completed" : "Confirmed"}</p></div>
             </div>
           </div>
-          <p className="mt-2 text-center text-[9px] leading-4 text-[#ACBCBA]">Secure QR check-in isn't connected here. Present your booking ID to arena staff.</p>
+          <p className="mt-2.5 text-center text-[13px] leading-5 text-[#ACBCBA]">Present your booking ID to gaming cafe reception upon arrival.</p>
         </div>
 
         <footer className="border-t border-[#52737A]/45 bg-[#10232B]/70 px-3.5 py-3.5 sm:px-5 sm:py-4">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <div className="space-y-2 text-[10px] leading-4 text-[#ACBCBA]">
-              <p><span className="font-bold text-[#E7E0D4]">Arrival:</span> Show this ticket and your booking ID at arena reception.</p>
-              <p><span className="font-bold text-[#E7E0D4]">Cancellation:</span> Free cancellation up to 2 hours before your session. Prepaid refunds aren't processed in this frontend demo.</p>
+            <div className="space-y-2 text-[13px] leading-5 text-[#ACBCBA]">
+              <p><span className="font-bold text-[#E7E0D4]">Arrival:</span> Show this ticket and your booking ID at café reception.</p>
+              <p>
+                <span className="font-bold text-[#E7E0D4]">Cancellation:</span>{" "}
+                <a href="/refund-policy" className="text-[#DF9A76] underline underline-offset-4 hover:text-[#E7B18E]">
+                  Free cancellation up to 2 hours before your session
+                </a>{" "}
+                (5–7 business day refund to original UPI/card).
+              </p>
+              <p className="font-mono text-[13px]">
+                Invoice: {invoiceNumber} · Venue GSTIN: {venueGstin} · SAC: {sacCode}
+              </p>
             </div>
-            <div className="rounded-xl border border-[#D39B79]/35 bg-[#D39B79]/10 px-3.5 py-2 text-left sm:min-w-36 sm:text-right">
-              <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#ACBCBA]">Total booking amount</p>
-              <p className="mt-0.5 font-heading text-lg font-bold text-[#E7B18E]">{formatMoney(details.total)}</p>
-              <p className="text-[9px] text-[#ACBCBA]">{paymentLabel}</p>
+            <div className="rounded-xl border border-[#D39B79]/35 bg-[#D39B79]/10 px-3.5 py-2.5 text-left font-mono tabular-nums sm:min-w-52 sm:text-right">
+              <div className="flex justify-between gap-4 text-[13px] text-[#ACBCBA]">
+                <span>Base rate</span>
+                <span>{formatMoney(baseAmount)}</span>
+              </div>
+              <div className="flex justify-between gap-4 text-[13px] text-[#ACBCBA]">
+                <span>GST (18%)</span>
+                <span>{formatMoney(gstAmount)}</span>
+              </div>
+              <div className="flex justify-between gap-4 text-[13px] text-[#ACBCBA]">
+                <span>Platform fee</span>
+                <span>{formatMoney(platformFee)}</span>
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-[#D39B79]/30 pt-1.5">
+                <span className="text-[13px] font-semibold text-[#F5F1E9]">Total</span>
+                <span className="text-lg font-bold text-[#E7B18E]">{formatMoney(details.total)}</span>
+              </div>
+              <p className="mt-0.5 text-[13px] text-[#ACBCBA]">{paymentLabel}</p>
             </div>
           </div>
         </footer>
       </Card>
 
       <div className="gaming-ticket-action mt-3 grid grid-cols-2 gap-2.5">
-        <Button type="button" variant="outline" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((value) => !value)} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
-          Booking details <ChevronDown size={13} className={detailsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+        <Button type="button" variant="outline" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((value) => !value)} className="min-h-11 rounded-xl border-[#52737A]/65 bg-transparent text-[13px] text-[#F5F1E9] hover:bg-[#25424B]">
+          Booking details <ChevronDown size={14} className={detailsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
         </Button>
-        <Button type="button" variant="outline" onClick={() => window.print()} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
-          Save as PDF <ArrowDownToLine size={13} />
+        <Button type="button" variant="outline" onClick={() => window.print()} className="min-h-11 rounded-xl border-[#52737A]/65 bg-transparent text-[13px] text-[#F5F1E9] hover:bg-[#25424B]">
+          Save as PDF <ArrowDownToLine size={14} />
         </Button>
-        <Button type="button" variant="outline" onClick={onContactArena} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
-          Contact arena <MapPin size={13} />
+        <Button type="button" variant="outline" onClick={onContactArena} className="min-h-11 rounded-xl border-[#52737A]/65 bg-transparent text-[13px] text-[#F5F1E9] hover:bg-[#25424B]">
+          Directions <MapPin size={14} />
         </Button>
-        <Button type="button" variant="outline" onClick={onSupport} className="h-11 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">
-          Get support <Headset size={13} />
+        <Button type="button" variant="outline" onClick={onSupport} className="min-h-11 rounded-xl border-[#52737A]/65 bg-transparent text-[13px] text-[#F5F1E9] hover:bg-[#25424B]">
+          Get support <Headset size={14} />
         </Button>
       </div>
 
@@ -234,10 +263,10 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
       ) : null}
 
       <div className="gaming-ticket-action mt-6 grid grid-cols-2 gap-3">
-        <Button type="button" onClick={onMyBookings} className="h-12 rounded-xl bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">
-          My bookings <Check size={14} />
+        <Button type="button" onClick={onMyBookings} className="min-h-12 rounded-xl bg-[#D08762] text-[14px] font-bold text-[#0D1418] hover:bg-[#DF9A76]">
+          My bookings <Check size={15} />
         </Button>
-        <Button type="button" variant="outline" onClick={onMarketplace ?? onBack} className="h-12 rounded-xl border-[#52737A]/65 bg-transparent text-xs text-[#F5F1E9] hover:bg-[#25424B]">{onMarketplace ? <>Find an arena <ArrowRight size={14} /></> : "Back to bookings"}</Button>
+        <Button type="button" variant="outline" onClick={onMarketplace ?? onBack} className="min-h-12 rounded-xl border-[#52737A]/65 bg-transparent text-[14px] text-[#F5F1E9] hover:bg-[#25424B]">{onMarketplace ? <>Find an arena <ArrowRight size={15} /></> : "Back to bookings"}</Button>
       </div>
 
       {onCancel && !isCancelled && !isCompleted ? (
@@ -245,23 +274,23 @@ export function GamingBookingTicket({ details, onBack, onMyBookings, onMarketpla
           <div className="gaming-ticket-action mt-6 border-t border-[#52737A]/35 pt-6">
             {cancelPrompt ? (
               <div role="alertdialog" aria-labelledby="cancel-ticket-title" aria-describedby="cancel-ticket-description" className="rounded-2xl border border-[#B07C68]/50 bg-[#533C38]/30 p-3.5">
-                <p id="cancel-ticket-title" className="text-xs font-bold text-[#F0C2AF]">Cancel this gaming reservation?</p>
-                <p id="cancel-ticket-description" className="mt-1 text-xs leading-4 text-[#D9BCB2]">The selected stations will be released. Prepaid refund handling is not connected in this demo.</p>
+                <p id="cancel-ticket-title" className="text-[13px] font-bold text-[#F0C2AF]">Cancel this gaming reservation?</p>
+                <p id="cancel-ticket-description" className="mt-1 text-[13px] leading-5 text-[#D9BCB2]">The selected stations will be released. Prepaid refund handling is not connected in this demo.</p>
                 <div className="mt-3 flex gap-3">
-                  <Button type="button" variant="outline" onClick={() => setCancelPrompt(false)} className="h-11 flex-1 rounded-lg border-[#52737A]/70 bg-transparent text-xs text-[#F5F1E9]">Keep booking</Button>
-                  <Button type="button" onClick={confirmCancellation} className="h-11 flex-1 rounded-lg bg-[#BD7955] text-xs font-bold text-[#14272F] hover:bg-[#D39B79]">Cancel reservation</Button>
+                  <Button type="button" variant="outline" onClick={() => setCancelPrompt(false)} className="min-h-11 flex-1 rounded-lg border-[#52737A]/70 bg-transparent text-[13px] text-[#F5F1E9]">Keep booking</Button>
+                  <Button type="button" onClick={confirmCancellation} className="min-h-11 flex-1 rounded-lg bg-[#D08762] text-[13px] font-bold text-[#0D1418] hover:bg-[#DF9A76]">Cancel reservation</Button>
                 </div>
               </div>
             ) : (
-              <Button type="button" variant="ghost" onClick={() => setCancelPrompt(true)} className="h-11 w-full rounded-xl text-xs text-[#D9A88F] hover:bg-[#533C38]/30 hover:text-[#F0C2AF]">Cancel reservation</Button>
+              <Button type="button" variant="ghost" onClick={() => setCancelPrompt(true)} className="min-h-11 w-full rounded-xl text-[13px] text-[#D9A88F] hover:bg-[#533C38]/30 hover:text-[#F0C2AF]">Cancel reservation</Button>
             )}
           </div>
         ) : (
-          <p className="gaming-ticket-action mt-6 text-center text-xs text-[#ACBCBA]">{details.cancellationEligible === false ? "The 2-hour cancellation window has closed." : "Cancellation eligibility can't be verified for this sample booking."}</p>
+          <p className="gaming-ticket-action mt-6 text-center text-[13px] text-[#ACBCBA]">{details.cancellationEligible === false ? "The 2-hour cancellation window has closed." : "Cancellation eligibility can't be verified for this sample booking."}</p>
         )
       ) : null}
-      {notice ? <p role="status" aria-live="polite" className="mt-2 text-center text-[10px] text-[#D6C5B8]">{notice}</p> : null}
-      <p className="mt-4 text-center text-[9px] font-semibold tracking-[-.02em] text-[#ACBCBA]">mygamingslot<span className="text-[#D39B79]">.</span> <span className="font-normal">· Game on. Get there early.</span></p>
+      {notice ? <p role="status" aria-live="polite" className="mt-2.5 text-center text-[13px] text-[#D6C5B8]">{notice}</p> : null}
+      <p className="mt-4 text-center text-[13px] font-semibold tracking-[-.02em] text-[#ACBCBA]">mygamingslot<span className="text-[#D39B79]">.</span> <span className="font-normal">· Game on. Get there early.</span></p>
     </section>
   );
 }

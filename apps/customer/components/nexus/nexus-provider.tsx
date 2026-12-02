@@ -170,10 +170,17 @@ function subscribeBookings(listener: () => void) {
     getBookingsSnapshot();
     bookingListeners.forEach((subscriber) => subscriber());
   };
+  const syncFromPrivacyClear = () => {
+    browserBookingsLoaded = false;
+    getBookingsSnapshot();
+    bookingListeners.forEach((subscriber) => subscriber());
+  };
   window.addEventListener("storage", syncFromStorage);
+  window.addEventListener("mgs-privacy-store-change", syncFromPrivacyClear);
   return () => {
     bookingListeners.delete(listener);
     window.removeEventListener("storage", syncFromStorage);
+    window.removeEventListener("mgs-privacy-store-change", syncFromPrivacyClear);
   };
 }
 

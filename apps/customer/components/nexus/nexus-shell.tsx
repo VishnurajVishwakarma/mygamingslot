@@ -11,8 +11,8 @@ import {
   Gamepad2,
   LocateFixed,
   MapPin,
-  Search,
   Moon,
+  Search,
   Sun,
   UserRound,
   WalletCards,
@@ -29,19 +29,20 @@ const navigation = [
   { label: "Home", href: "/", icon: Gamepad2 },
   { label: "Explore", href: "/explore", icon: Compass },
   { label: "Bookings", href: "/bookings", icon: CalendarDays },
-  { label: "Wallet", href: "/wallet", icon: WalletCards },
+  { label: "Receipts", href: "/wallet", icon: WalletCards },
   { label: "Profile", href: "/profile", icon: UserRound },
 ];
 const cities = ["Mumbai", "Pune", "Bengaluru", "Delhi"];
 
 function Brand() {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2.5">
+    <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-1">
       <span className="grid size-7 place-items-center text-foreground">
         <MyGamingSlotMark className="size-full" />
       </span>
       <span className="font-heading text-base font-semibold tracking-[-0.02em] text-foreground">
-        mygamingslot<span className="text-primary">.</span><span className="sr-only"> home</span>
+        mygamingslot<span className="text-primary">.</span>
+        <span className="sr-only"> home</span>
       </span>
     </Link>
   );
@@ -61,11 +62,12 @@ function LocationSelect() {
             return !current;
           });
         }}
-        className="h-11 gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted"
+        className="min-h-11 gap-1.5 rounded-lg px-3 text-[14px] font-medium text-foreground hover:bg-muted"
       >
-        <MapPin size={16} strokeWidth={1.75} className="text-muted-foreground" />
-        <span className="sr-only">Current city: </span><span>{city}</span>
-        <ChevronDown size={14} strokeWidth={1.75} className="hidden text-muted-foreground sm:block" />
+        <MapPin size={16} strokeWidth={1.75} className="text-primary" aria-hidden="true" />
+        <span className="sr-only">Current city: </span>
+        <span>{city}</span>
+        <ChevronDown size={14} strokeWidth={1.75} className="hidden text-muted-foreground sm:block" aria-hidden="true" />
       </Button>
       <AnimatePresence>
         {open ? (
@@ -74,9 +76,9 @@ function LocationSelect() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-11 z-50 w-48 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+            className="absolute right-0 top-12 z-50 w-52 space-y-1 rounded-xl border border-border bg-popover p-2 shadow-lg"
           >
-            <p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">Choose city</p>
+            <p className="px-2.5 py-1 text-[13px] font-medium text-muted-foreground">Choose city</p>
             {cities.map((item) => (
               <button
                 key={item}
@@ -87,12 +89,16 @@ function LocationSelect() {
                   setOpen(false);
                 }}
                 className={
-                  "flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors hover:bg-muted " +
-                  (item === city ? "bg-muted/70 font-medium text-primary" : "text-foreground")
+                  "flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-[14px] transition-colors hover:bg-muted " +
+                  (item === city ? "bg-muted/80 font-semibold text-primary" : "text-foreground")
                 }
               >
-                {item}
-                {item === city ? <LocateFixed size={14} strokeWidth={1.75} /> : null}
+                <span>{item}</span>
+                {item === city ? (
+                  <LocateFixed size={15} strokeWidth={1.75} aria-hidden="true" />
+                ) : item !== "Mumbai" ? (
+                  <span className="text-[13px] text-muted-foreground">Soon</span>
+                ) : null}
               </button>
             ))}
           </motion.div>
@@ -132,11 +138,13 @@ export function NexusShell({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion={motionIntensity === "full" ? "user" : "always"}>
       <div className="nexus-app min-h-dvh bg-background text-foreground">
-        <a href="#main-content" className="skip-link">Skip to content</a>
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-10">
+          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-16 sm:px-6 lg:px-10">
             <Brand />
-            <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+            <nav aria-label="Main navigation" className="hidden items-center gap-2 lg:flex">
               {navigation.map(({ label, href }) => {
                 const active = pathname === href;
                 return (
@@ -148,7 +156,7 @@ export function NexusShell({ children }: { children: ReactNode }) {
                     }}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-150 " +
+                      "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium transition-colors duration-150 " +
                       (active
                         ? "bg-muted text-foreground"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")
@@ -163,16 +171,16 @@ export function NexusShell({ children }: { children: ReactNode }) {
               <form
                 onSubmit={submitSearch}
                 role="search"
-                className="hidden h-11 w-[min(22vw,248px)] items-center gap-2 rounded-lg border border-border bg-card px-3 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35 lg:flex"
+                className="nexus-search-pill hidden h-11 w-[min(22vw,260px)] items-center gap-2 rounded-xl border border-border bg-card px-3 lg:flex"
               >
                 <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onFocus={() => triggerCustomerFeedback("search-open")}
-                  aria-label="Search arenas and games"
-                  placeholder="Search arenas or games"
-                  className="h-full border-0 bg-transparent px-0 text-sm shadow-none outline-none focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0"
+                  aria-label="Search gaming cafes and games"
+                  placeholder="Search gaming cafes or games"
+                  className="h-full border-0 bg-transparent px-0 text-sm shadow-none"
                 />
               </form>
               <LocationSelect />
@@ -187,11 +195,11 @@ export function NexusShell({ children }: { children: ReactNode }) {
                 }}
                 className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                {theme === "dark" ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
+                {theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}
               </Button>
               <Link
                 href="/profile"
-                className="hidden size-11 items-center justify-center rounded-lg border border-border bg-muted font-heading text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 sm:flex"
+                className="hidden size-11 items-center justify-center rounded-lg border border-border bg-muted font-heading text-[13px] font-semibold text-foreground transition-colors hover:border-foreground/25 sm:flex"
               >
                 <span aria-hidden="true">AM</span>
                 <span className="sr-only">Open profile</span>
@@ -203,32 +211,39 @@ export function NexusShell({ children }: { children: ReactNode }) {
               <form
                 onSubmit={submitSearch}
                 role="search"
-                className="flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35"
+                className="nexus-search-pill flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card pl-3.5 pr-1"
               >
                 <Search size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onFocus={() => triggerCustomerFeedback("search-open")}
-                  aria-label="Search arenas or games"
-                  placeholder="Search arenas, games, or areas"
-                  className="h-full flex-1 border-0 bg-transparent px-0 text-sm shadow-none outline-none focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0"
+                  aria-label="Search gaming cafes and games"
+                  placeholder="Search gaming cafes, games, or areas"
+                  className="h-11 flex-1 border-0 bg-transparent px-0 text-[15px] shadow-none"
                 />
-                <Button type="submit" size="sm" className="h-9 rounded-md px-3 text-xs font-semibold">
-                  Find
-                </Button>
+                <button
+                  type="submit"
+                  className="nexus-btn-secondary min-h-11 min-w-11 shrink-0 rounded-lg px-3.5 text-[13px] font-semibold transition-colors"
+                >
+                  Search
+                </button>
               </form>
             </div>
           ) : null}
         </header>
         <main
           id="main-content"
-          className="mx-auto min-h-[calc(100dvh-120px)] w-full max-w-[1440px] px-4 pb-28 pt-5 sm:px-6 lg:min-h-[calc(100dvh-64px)] lg:px-10 lg:pb-12 lg:pt-8"
+          className="mx-auto min-h-[calc(100dvh-120px)] w-full max-w-[1440px] px-4 pb-32 pt-5 sm:px-6 lg:min-h-[calc(100dvh-64px)] lg:px-10 lg:pb-12 lg:pt-8"
         >
           {!isOnline ? (
-            <div role="status" aria-live="polite" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-foreground">
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[13px] font-medium text-foreground lg:text-sm"
+            >
               <span>You are currently offline. Live arena updates and booking confirmation will resume once reconnected.</span>
-              <span className="font-mono text-xs text-primary">Offline mode</span>
+              <span className="font-mono text-[13px] text-primary">Offline mode</span>
             </div>
           ) : null}
           <motion.div
@@ -260,11 +275,11 @@ export function NexusShell({ children }: { children: ReactNode }) {
                     }}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors " +
+                      "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[13px] font-medium leading-none transition-colors " +
                       (active ? "bg-muted text-primary" : "text-muted-foreground hover:text-foreground")
                     }
                   >
-                    <Icon size={16} strokeWidth={1.75} />
+                    <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
                     <span>{label}</span>
                   </Link>
                 </li>
@@ -281,9 +296,9 @@ export function NexusShell({ children }: { children: ReactNode }) {
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               role="status"
               aria-live="polite"
-              className="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg lg:bottom-6"
+              className="fixed bottom-24 left-1/2 z-[60] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg lg:bottom-6"
             >
-              <span className="size-2 rounded-full bg-primary" /> {notice}
+              <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> {notice}
             </motion.div>
           ) : null}
         </AnimatePresence>
