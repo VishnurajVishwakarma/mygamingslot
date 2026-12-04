@@ -1,20 +1,20 @@
 :root,
 html[data-studio-theme="dark"] {
-  --studio-bg: #101417;
-  --studio-surface: #151a1e;
-  --studio-panel: #181e23;
-  --studio-raised: #1e252b;
-  --studio-border: rgb(239 241 243 / 0.09);
-  --studio-fg: #eff1f3;
-  --studio-muted: #9aa5ac;
-  --studio-dim: #85939c;
+  --studio-bg: #0D1418;
+  --studio-surface: #131D22;
+  --studio-panel: #162228;
+  --studio-raised: #1C2B33;
+  --studio-border: rgb(241 245 246 / 0.11);
+  --studio-fg: #F1F5F6;
+  --studio-muted: #9FB0B8;
+  --studio-dim: #8899A2;
   --studio-lime: var(--primary);
   --studio-violet: var(--secondary);
   --studio-cyan: var(--secondary);
-  --studio-warning: #d19a58;
-  --studio-danger: #d46a63;
-  --studio-success: #4bb883;
-  --studio-grid: rgb(239 241 243 / 0.05);
+  --studio-warning: #E5B45D;
+  --studio-danger: #E4827C;
+  --studio-success: #4BB883;
+  --studio-grid: rgb(241 245 246 / 0.05);
   color-scheme: dark;
 }
 
@@ -42,7 +42,7 @@ html[data-studio-theme="light"] {
   overflow-x: clip;
   background: var(--studio-bg);
   color: var(--studio-fg);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-plus-jakarta-sans), var(--font-geist-sans), system-ui, sans-serif;
   isolation: isolate;
 }
 
@@ -50,7 +50,11 @@ html[data-studio-theme="light"] {
 .studio-root h2,
 .studio-root h3,
 .studio-root .font-heading {
-  font-family: var(--font-space-grotesk), var(--font-geist-sans), sans-serif;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+.studio-root .font-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 .studio-root :focus-visible {
@@ -268,10 +272,15 @@ html[data-studio-theme="light"] {
 @media (max-width: 639px) {
   .studio-topbar { height: 56px; gap: 8px; padding: 0 12px; }
   .studio-context-bar { min-height: 36px; padding: 0 12px; }
-  .studio-content { min-height: calc(100dvh - 100px); padding: 16px 12px 84px; }
+  .studio-content { min-height: calc(100dvh - 100px); padding: 16px 12px 92px; overflow-x: clip; }
   .studio-role-preview { min-height: 24px; padding: 0 8px; font-size: 12px; }
-  .studio-toast { right: 12px; bottom: 68px; left: 12px; justify-content: space-between; }
+  .studio-toast { right: 12px; bottom: 72px; left: 12px; justify-content: space-between; }
   .studio-mobile-nav-item { min-height: 48px; }
+  .studio-tabs [data-slot="tabs-trigger"] { min-height: 44px; padding: 6px 14px; }
+  .studio-content [data-slot="select-trigger"],
+  .studio-content .studio-select-trigger { min-height: 44px; }
+  .studio-content .studio-table thead th button { min-height: 44px; }
+  .studio-content .studio-icon-button { min-height: 44px; min-width: 44px; }
 }
 
 @media (min-width: 560px) and (max-width: 1023px) {

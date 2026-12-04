@@ -10,6 +10,8 @@ import { BookingsPage, SessionsPage, StationsPage } from "@/components/studio/mo
 import { CashPage, PosPage } from "@/components/studio/modules/payments";
 import { CustomersPage, MembershipsPage, OutletsPage, StaffPage } from "@/components/studio/modules/people";
 import { MarketplacePage, SettingsPage, SubscriptionPage } from "@/components/studio/modules/platform";
+import { PackagesPage, PricingPage, WhatsappPage } from "@/components/studio/modules/pricing-growth";
+import { TenancyPage } from "@/components/studio/modules/tenancy";
 import { CommandPage } from "@/components/studio/modules/command";
 import { OverviewPage } from "@/components/studio/modules/overview";
 import { moduleById, moduleHref, type StudioModuleId } from "@/lib/studio-data";
@@ -21,6 +23,9 @@ const moduleComponents: Record<StudioModuleId, ComponentType> = {
   stations: StationsPage,
   sessions: SessionsPage,
   bookings: BookingsPage,
+  pricing: PricingPage,
+  whatsapp: WhatsappPage,
+  packages: PackagesPage,
   pos: PosPage,
   cash: CashPage,
   customers: CustomersPage,
@@ -29,6 +34,7 @@ const moduleComponents: Record<StudioModuleId, ComponentType> = {
   analytics: AnalyticsPage,
   staff: StaffPage,
   outlets: OutletsPage,
+  tenancy: TenancyPage,
   marketplace: MarketplacePage,
   subscription: SubscriptionPage,
   audit: AuditPage,

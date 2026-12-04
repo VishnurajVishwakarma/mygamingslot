@@ -1,146 +1,269 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CreditCard, Crown, Gamepad2, MessageCircle, Pause, Plus, Settings2, ShieldCheck, Sparkles, Store, Sun, Trophy, WalletCards, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { Building2, CheckCircle2, Globe, MessageCircle, ShieldCheck, SlidersHorizontal, Trophy } from "lucide-react";
+import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Input } from "@nexus/ui/components/ui/input";
 import { Label } from "@nexus/ui/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nexus/ui/components/ui/select";
 import { Switch } from "@nexus/ui/components/ui/switch";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
-import { PageHeader, SectionTitle, Panel, StatusPill, CurrencyText } from "@/components/studio/studio-ui";
-import { formatINR, ORGANIZATIONS } from "@/lib/studio-data";
+import { CurrencyText, PageHeader, Panel, SectionTitle } from "@/components/studio/studio-ui";
+import { formatINR } from "@/lib/studio-data";
+import { COMMERCIAL_DEPOSIT_TIERS, type DepositTier } from "@/lib/studio-demo-data";
 import { useStudioStore } from "@/lib/studio-store";
-import { cn } from "@nexus/ui/lib/utils";
-import { ExperiencePreferences } from "@nexus/experience/components/experience/experience-preferences";
-
-type Addon = { id: string; name: string; description: string; icon: LucideIcon; model: string; priceLabel: string; detail: string; future?: boolean; tone: "lime" | "violet" | "cyan" | "warning" };
 
 export function MarketplacePage() {
-  const enabled = useStudioStore((state) => state.enabledAddons);
-  const prices = useStudioStore((state) => state.addonPricesPaise);
-  const setEnabled = useStudioStore((state) => state.setAddonEnabled);
-  const setPrice = useStudioStore((state) => state.setAddonPrice);
-  const outlets = useStudioStore((state) => state.outlets);
-  const organizationId = useStudioStore((state) => state.organizationId);
-  const setToast = useStudioStore((state) => state.setToast);
-  const [pending, setPending] = useState<Addon | null>(null);
-  const [configure, setConfigure] = useState<Addon | null>(null);
-  const [priceRupees, setPriceRupees] = useState("799");
-  const organizationOutlets = outlets.filter((outlet) => outlet.orgId === organizationId).length;
-  const addons: Addon[] = [
-    { id: "whatsapp", name: "WhatsApp automation", description: "Appointment reminders, booking confirmations and win-back messages from your venue.", icon: MessageCircle, model: "Usage-based", priceLabel: `${formatINR(prices.whatsappRate)} / outbound message`, detail: "Set a monthly volume cap before enabling." , tone: "lime"},
-    { id: "memberships", name: "Membership management", description: "Paid plans, renewal queues, loyalty benefits and member visibility at the front desk.", icon: BadgeCheck, model: "Configurable subscription", priceLabel: `${formatINR(prices.memberships)} / outlet / month`, detail: "Manage member pricing and benefits in Memberships.", tone: "violet" },
-    { id: "wallet", name: "Digital wallet", description: "Customer wallet balances, venue credits and redemption controls across outlets.", icon: WalletCards, model: "Configurable subscription", priceLabel: `${formatINR(prices.wallet)} / outlet / month`, detail: "Price can be changed for your organization.", tone: "cyan" },
-    { id: "analytics", name: "Advanced analytics", description: "Cross-outlet comparisons, retention cohorts and expanded reporting views.", icon: Sparkles, model: "Premium subscription", priceLabel: `${formatINR(prices.analytics)} / outlet / month`, detail: "Billed alongside the workspace plan.", tone: "warning" },
-    { id: "food-pos", name: "Food & beverage POS", description: "Inventory recipes, kitchen tickets and configurable counter menus.", icon: Store, model: "Future module", priceLabel: "Planned", detail: "Not available for activation yet.", future: true, tone: "violet" },
-    { id: "tournaments", name: "Tournament management", description: "Bracket creation, player registration and event operations.", icon: Trophy, model: "Future module", priceLabel: "Planned", detail: "Not available for activation yet.", future: true, tone: "cyan" },
+  const enabledAddons = useStudioStore((state) => state.enabledAddons);
+  const addonPricesPaise = useStudioStore((state) => state.addonPricesPaise);
+  const setAddonEnabled = useStudioStore((state) => state.setAddonEnabled);
+
+  const modules = [
+    {
+      id: "whatsapp",
+      title: "WhatsApp Pro & Owner Alerts",
+      detail: "Booking confirmations, 2–5 PM fill blasts, idle alerts & big-discount owner pings.",
+      unit: `${formatINR(addonPricesPaise.whatsappRate ?? 48)}/msg`,
+      icon: MessageCircle,
+    },
+    {
+      id: "dynamic-pricing",
+      title: "Dynamic Demand & AI Pricing",
+      detail: "Auto-adjust peak/off-peak PC & PS5 hourly slabs plus 1-tap AI recommendations.",
+      unit: `${formatINR(addonPricesPaise["dynamic-pricing"] ?? 59900)}/mo`,
+      icon: SlidersHorizontal,
+    },
+    {
+      id: "tournaments",
+      title: "Tournament Brackets & UPI Entry",
+      detail: "5v5 / 1v1 brackets with Zoho UPI entry collection (prizes settled at venue).",
+      unit: `${formatINR(addonPricesPaise.tournaments ?? 39900)}/mo`,
+      icon: Trophy,
+    },
+    {
+      id: "domain",
+      title: "Custom Domain SSL Mapping",
+      detail: "Point book.yourcafe.in to your free <slug>.mygamingslot.com tenant site.",
+      unit: `${formatINR(addonPricesPaise.domain ?? 29900)}/mo`,
+      icon: Globe,
+    },
   ];
 
-  function openConfigure(addon: Addon) {
-    setConfigure(addon);
-    const current = addon.id === "whatsapp" ? prices.whatsappRate : prices[addon.id] ?? 0;
-    setPriceRupees(addon.id === "whatsapp" ? String(current) : String(current / 100));
-  }
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Zero Monthly Lock-In · Open Platform"
+        title="Pay only for what you turn on"
+        description="Core floor POS, walk-ins (₹0 fee), station locking and free <slug>.mygamingslot.com listing stay free forever. Toggle optional growth add-ons below."
+      />
 
-  function savePrice() {
-    if (!configure) return;
-    const raw = Number(priceRupees);
-    if (!Number.isSafeInteger(raw) || raw < 1) {
-      setToast(configure.id === "whatsapp" ? "Enter a whole-paise amount above zero." : "Enter a whole-rupee amount above zero.");
-      return;
-    }
-    const paise = configure.id === "whatsapp" ? raw : raw * 100;
-    setPrice(configure.id === "whatsapp" ? "whatsappRate" : configure.id, paise);
-    setConfigure(null);
-    setToast(`${configure.name} pricing updated in demo state.`);
-  }
-
-  return <div><PageHeader title="Module marketplace" description="Choose paid tools for the way your gaming venues operate." eyebrow="Extend the platform" actions={<span className="studio-badge studio-badge-violet"><ShieldCheck size={11} />No free tiers or trials</span>} />
-    <Panel className="mb-5 border-studio-violet/20 bg-studio-surface"><div className="flex flex-col gap-4 sm:flex-row sm:items-center"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-studio-violet/15 text-studio-violet"><Gamepad2 size={20} /></span><div className="min-w-0 flex-1"><h2 className="font-heading text-sm font-semibold">A toolkit built around your venues</h2><p className="mt-1 max-w-2xl text-xs leading-4 text-studio-muted">Activate paid modules across {organizationOutlets} outlet{organizationOutlets === 1 ? "" : "s"}. Usage charges and recurring add-ons will appear in SaaS subscription management.</p></div><Button nativeButton={false} variant="outline" render={<Link href="/studio/subscription" />} className="studio-secondary-button h-9 gap-1.5 text-xs">Billing overview <ArrowRight size={12} /></Button></div></Panel>
-    <div className="mb-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{addons.map((addon) => {
-      const Icon = addon.icon;
-      const active = enabled.includes(addon.id);
-      const tone = addon.tone === "lime" ? "bg-studio-lime/10 text-studio-lime" : addon.tone === "violet" ? "bg-studio-violet/10 text-studio-violet" : addon.tone === "cyan" ? "bg-studio-cyan/10 text-studio-cyan" : "bg-studio-warning/10 text-studio-warning";
-      return <Panel key={addon.id} className={cn("flex min-h-[242px] flex-col p-4 transition-colors", active && "border-studio-lime/25", addon.future && "opacity-[.76]")}><div className="flex items-start justify-between gap-3"><span className={cn("grid size-9 place-items-center rounded-lg", tone)}><Icon size={17} /></span>{addon.future ? <StatusPill status="paused" label="Coming soon" /> : active ? <StatusPill status="active" label="Active" /> : <StatusPill status="available" label="Available" />}</div><h2 className="mt-4 font-heading text-sm font-semibold">{addon.name}</h2><p className="mt-1.5 min-h-10 text-xs leading-4 text-studio-muted">{addon.description}</p><div className="mt-3 rounded-lg border border-studio-border bg-studio-bg/65 p-2.5"><p className="text-xs font-semibold text-studio-muted">{addon.model}</p><p className="mt-1 text-xs font-semibold text-studio-fg">{addon.priceLabel}</p><p className="mt-1 text-xs leading-4 text-studio-muted">{addon.detail}</p></div><div className="mt-auto flex gap-2 pt-3">{addon.future ? <Button disabled className="h-8 w-full rounded-lg text-xs">Unavailable</Button> : <><Button variant="outline" onClick={() => openConfigure(addon)} className="studio-secondary-button h-8 flex-1 gap-1 text-xs"><Settings2 size={12} /> Pricing</Button><Button onClick={() => setPending(addon)} className={cn("h-8 flex-1 gap-1 text-xs", active ? "studio-secondary-button" : "studio-primary-button")}>{active ? <><Pause size={12} /> Pause module</> : <><Plus size={12} /> Activate</>}</Button></>}</div></Panel>;
-    })}</div>
-    <Panel padding={false}><div className="px-4 pt-4 sm:px-5"><SectionTitle title="Module billing rules" detail="Commercial terms shown in this frontend demonstration." /></div><div className="grid divide-y divide-studio-border sm:grid-cols-3 sm:divide-x sm:divide-y-0"><div className="p-4"><p className="text-xs font-semibold">Usage-based</p><p className="mt-1.5 text-xs leading-4 text-studio-muted">WhatsApp charges follow actual outbound message volume, up to the cap you set.</p></div><div className="p-4"><p className="text-xs font-semibold">Per-outlet subscription</p><p className="mt-1.5 text-xs leading-4 text-studio-muted">Membership, wallet and analytics recurring add-ons scale with included outlets.</p></div><div className="p-4"><p className="text-xs font-semibold">No free trials</p><p className="mt-1.5 text-xs leading-4 text-studio-muted">Module pricing is shown before activation. Future modules cannot be activated.</p></div></div></Panel>
-    <Dialog open={Boolean(pending)} onOpenChange={(open) => !open && setPending(null)}><DialogContent className="studio-dialog max-w-[430px]"><DialogHeader><DialogTitle className="font-heading text-base">{enabled.includes(pending?.id ?? "") ? "Pause this module?" : "Activate paid module?"}</DialogTitle><DialogDescription className="text-xs leading-5 text-studio-muted">{pending ? `${pending.name} · ${pending.priceLabel}. This updates only the local Studio demo and the subscription estimate.` : ""}</DialogDescription></DialogHeader><div className="rounded-lg border border-studio-border bg-studio-bg p-3 text-xs leading-5 text-studio-muted">There is no real billing, subscription change or third-party connection in this workflow.</div><DialogFooter className="studio-dialog-footer flex-row justify-end gap-2 border-0 bg-transparent p-0"><Button variant="outline" onClick={() => setPending(null)} className="studio-secondary-button h-9 text-xs">Cancel</Button><Button onClick={() => { if (pending) setEnabled(pending.id, !enabled.includes(pending.id)); setPending(null); }} className="studio-primary-button h-9 text-xs">{enabled.includes(pending?.id ?? "") ? "Pause module" : "Activate module"}</Button></DialogFooter></DialogContent></Dialog>
-    <Dialog open={Boolean(configure)} onOpenChange={(open) => !open && setConfigure(null)}><DialogContent className="studio-dialog max-w-[420px]"><DialogHeader><DialogTitle className="font-heading text-base">Configure pricing</DialogTitle><DialogDescription className="text-xs text-studio-muted">{configure?.name} pricing is stored as integer paise in demo state.</DialogDescription></DialogHeader><div className="space-y-1.5"><Label htmlFor="addon-price" className="text-xs text-studio-muted">{configure?.id === "whatsapp" ? "Price per outbound message (paise)" : "Monthly price per outlet (₹)"}</Label><Input id="addon-price" type="number" min={1} step={1} value={priceRupees} onChange={(event) => setPriceRupees(event.target.value)} className="studio-input h-9 text-xs" /></div><DialogFooter className="studio-dialog-footer flex-row justify-end gap-2 border-0 bg-transparent p-0"><Button variant="outline" onClick={() => setConfigure(null)} className="studio-secondary-button h-9 text-xs">Cancel</Button><Button onClick={savePrice} className="studio-primary-button h-9 text-xs">Save demo price</Button></DialogFooter></DialogContent></Dialog>
-  </div>;
+      <div className="grid gap-4 md:grid-cols-2">
+        {modules.map((item) => {
+          const enabled = enabledAddons.includes(item.id);
+          const Icon = item.icon;
+          return (
+            <Panel key={item.id} className="flex flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-9 place-items-center rounded-lg border border-studio-border bg-studio-bg text-studio-lime">
+                      <Icon size={16} />
+                    </span>
+                    <div>
+                      <h2 className="font-heading text-base font-semibold text-studio-fg">{item.title}</h2>
+                      <p className="font-mono text-xs text-studio-cyan">{item.unit}</p>
+                    </div>
+                  </div>
+                  <Switch
+                    aria-label={`Toggle ${item.title}`}
+                    checked={enabled}
+                    onCheckedChange={(checked) => setAddonEnabled(item.id, checked)}
+                  />
+                </div>
+                <p className="mt-3 text-xs leading-5 text-studio-muted">{item.detail}</p>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-studio-border pt-3 text-xs">
+                <Badge className={enabled ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
+                  {enabled ? "Active on café" : "Paused · ₹0 billed"}
+                </Badge>
+                <span className="font-mono text-studio-muted">Cancel any month</span>
+              </div>
+            </Panel>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
-
-const subscriptionPlans = [
-  { id: "Core", name: "Core", monthlyPaise: 249900, outlets: "1 outlet", support: "Email support", features: ["Stations & sessions", "Bookings and POS", "Daily cash register"] },
-  { id: "Growth", name: "Growth", monthlyPaise: 799900, outlets: "Up to 3 outlets", support: "Priority support", features: ["Everything in Core", "Multi-outlet overview", "Staff roles and audit"] },
-  { id: "Scale", name: "Scale", monthlyPaise: 1499900, outlets: "Up to 10 outlets", support: "Dedicated onboarding", features: ["Everything in Growth", "Advanced integrations", "Organization-wide insights"] },
-];
 
 export function SubscriptionPage() {
-  const organizationId = useStudioStore((state) => state.organizationId);
-  const outlets = useStudioStore((state) => state.outlets);
-  const enabledAddons = useStudioStore((state) => state.enabledAddons);
-  const addonPrices = useStudioStore((state) => state.addonPricesPaise);
-  const [plan, setPlan] = useState("Scale");
-  const [pendingPlan, setPendingPlan] = useState<string | null>(null);
-  const [billingContact, setBillingContact] = useState("billing@mygamingslot.com");
-  const [contactOpen, setContactOpen] = useState(false);
-  const org = ORGANIZATIONS.find((item) => item.id === organizationId) ?? ORGANIZATIONS[0];
-  const liveOutlets = outlets.filter((outlet) => outlet.orgId === organizationId).length;
-  const currentPlan = subscriptionPlans.find((item) => item.id === plan) ?? subscriptionPlans[2];
-  const addonsPaise = useMemo(() => enabledAddons.reduce((sum, id) => {
-    if (id === "whatsapp") return sum + (addonPrices.whatsappRate ?? 35) * 800;
-    return sum + (addonPrices[id] ?? 0) * liveOutlets;
-  }, 0), [enabledAddons, addonPrices, liveOutlets]);
-  const totalPaise = currentPlan.monthlyPaise + addonsPaise;
-  const contactSchema = z.object({ email: z.string().trim().email("Enter a valid billing email.") });
-  type ContactForm = z.infer<typeof contactSchema>;
-  const form = useForm<ContactForm>({ resolver: zodResolver(contactSchema), defaultValues: { email: billingContact } });
-  function saveContact(values: ContactForm) { setBillingContact(values.email); setContactOpen(false); useStudioStore.getState().setToast("Billing contact updated in demo settings."); }
+  const commercial = useStudioStore((state) => state.commercialConfig);
+  const setPayoutFrequency = useStudioStore((state) => state.setCommercialPayoutFrequency);
+  const setDepositTier = useStudioStore((state) => state.setCommercialDepositTier);
 
-  return <div><PageHeader title="SaaS subscription" description="Manage the paid workspace plan and forecast recurring add-ons." eyebrow={`${org.name} · billing`} actions={<span className="studio-badge studio-badge-lime"><Check size={11} />Active subscription</span>} />
-    <Panel className="mb-5 overflow-hidden border-studio-violet/25 bg-studio-surface"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div className="flex items-start gap-3"><span className="grid size-10 place-items-center rounded-xl bg-studio-violet/15 text-studio-violet"><Crown size={19} /></span><div><p className="text-xs font-semibold text-studio-muted">Current paid plan</p><h2 className="mt-1 font-heading text-xl font-semibold">mygamingslot {currentPlan.name}</h2><p className="mt-1 text-xs text-studio-muted">{currentPlan.outlets} · {liveOutlets} outlet{liveOutlets === 1 ? "" : "s"} in this organization</p></div></div><div className="sm:text-right"><p className="text-xs text-studio-muted">Estimated monthly total</p><p className="mt-1 font-heading text-2xl font-semibold text-studio-lime">{formatINR(totalPaise)}</p><p className="mt-1 text-xs text-studio-muted">Before applicable taxes · demo estimate</p></div></div><div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-studio-border/80 pt-3"><p className="text-xs text-studio-muted">Renewal date <span className="ml-1 font-semibold text-studio-fg">01 Dec 2026</span> · no payment method connected</p><Button variant="outline" onClick={() => { form.reset({ email: billingContact }); setContactOpen(true); }} className="studio-secondary-button h-8 gap-1.5 text-xs">Billing contact <ChevronRight size={12} /></Button></div></Panel>
-    <SectionTitle title="Paid workspace plans" detail="Every plan is a paid tier. No free plan or trial is offered in this demo." />
-    <div className="mb-5 grid gap-3 lg:grid-cols-3">{subscriptionPlans.map((item) => { const selected = item.id === plan; return <Panel key={item.id} className={cn("flex min-h-[270px] flex-col p-4", selected && "border-studio-lime/30 bg-studio-lime/[.035]")}><div className="flex items-center justify-between"><h3 className="font-heading text-sm font-semibold">{item.name}</h3>{selected ? <StatusPill status="active" label="Current plan" /> : <span className="studio-badge studio-badge-cyan">Paid plan</span>}</div><p className="mt-4 font-heading text-2xl font-semibold">{formatINR(item.monthlyPaise)}<span className="font-sans text-xs font-normal text-studio-muted"> / month</span></p><p className="mt-1 text-xs text-studio-muted">{item.outlets} · {item.support}</p><ul className="mt-4 flex-1 space-y-2">{item.features.map((feature) => <li key={feature} className="flex items-center gap-2 text-xs text-studio-muted"><Check size={12} className="text-studio-lime" />{feature}</li>)}</ul>{selected ? <Button disabled className="mt-4 h-9 rounded-lg text-xs">Current subscription</Button> : <Button onClick={() => setPendingPlan(item.id)} variant="outline" className="studio-secondary-button mt-4 h-9 gap-1.5 text-xs">Switch to {item.name} <ArrowRight size={12} /></Button>}</Panel>; })}</div>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><Panel><SectionTitle title="Recurring add-ons" detail="Enabled modules contribute to this estimated total." />{enabledAddons.length ? <div className="space-y-1">{enabledAddons.map((id) => { const name = id === "whatsapp" ? "WhatsApp automation · 800 message estimate" : id === "memberships" ? "Membership management" : id === "wallet" ? "Digital wallet" : "Advanced analytics"; const amount = id === "whatsapp" ? (addonPrices.whatsappRate ?? 35) * 800 : (addonPrices[id] ?? 0) * liveOutlets; return <div key={id} className="flex items-center justify-between gap-3 border-b border-studio-border py-2.5 text-xs"><span>{name}</span><CurrencyText amountPaise={amount} className="font-semibold" /></div>; })}<div className="flex justify-between border-t border-studio-border pt-3 text-xs font-semibold"><span>Estimated recurring total</span><span className="text-studio-lime">{formatINR(totalPaise)}</span></div></div> : <div className="rounded-lg border border-dashed border-studio-border p-4 text-xs text-studio-muted">No add-on modules are active. The workspace plan is the only recurring item.</div>}<Button nativeButton={false} variant="ghost" render={<Link href="/studio/marketplace" />} className="mt-3 h-8 gap-1 px-0 text-xs text-studio-lime">Manage modules <ArrowRight size={12} /></Button></Panel><Panel><SectionTitle title="Recent invoices" detail="Sample billing history" /><div className="space-y-1">{[
-      { id: "INV-2026-1101", date: "01 Nov 2026", amount: 1499900, state: "paid" }, { id: "INV-2026-1001", date: "01 Oct 2026", amount: 1499900, state: "paid" }, { id: "INV-2026-0901", date: "01 Sep 2026", amount: 1349900, state: "paid" },
-    ].map((invoice) => <div key={invoice.id} className="flex items-center justify-between gap-3 border-b border-studio-border py-2.5 last:border-0"><div><p className="font-mono text-xs font-semibold">{invoice.id}</p><p className="mt-1 text-xs text-studio-muted">{invoice.date}</p></div><div className="text-right"><p className="text-xs font-semibold">{formatINR(invoice.amount)}</p><StatusPill status={invoice.state} label="Paid" /></div></div>)}</div><p className="mt-3 border-t border-studio-border pt-3 text-xs leading-4 text-studio-muted">Invoices are examples. No charge has been attempted or saved.</p></Panel></div>
-    <Dialog open={pendingPlan !== null} onOpenChange={(open) => !open && setPendingPlan(null)}><DialogContent className="studio-dialog max-w-[420px]"><DialogHeader><DialogTitle className="font-heading text-base">Change workspace plan?</DialogTitle><DialogDescription className="text-xs leading-5 text-studio-muted">{pendingPlan ? `${pendingPlan} is ${formatINR(subscriptionPlans.find((item) => item.id === pendingPlan)?.monthlyPaise ?? 0)} per month. This only updates the local estimate; no billing action occurs.` : ""}</DialogDescription></DialogHeader><DialogFooter className="studio-dialog-footer flex-row justify-end gap-2 border-0 bg-transparent p-0"><Button variant="outline" onClick={() => setPendingPlan(null)} className="studio-secondary-button h-9 text-xs">Cancel</Button><Button onClick={() => { if (pendingPlan) setPlan(pendingPlan); setPendingPlan(null); useStudioStore.getState().setToast("Demo workspace plan updated."); }} className="studio-primary-button h-9 text-xs">Update estimate</Button></DialogFooter></DialogContent></Dialog>
-    <Dialog open={contactOpen} onOpenChange={setContactOpen}><DialogContent className="studio-dialog max-w-[400px]"><DialogHeader><DialogTitle className="font-heading text-base">Billing contact</DialogTitle><DialogDescription className="text-xs text-studio-muted">This email remains local to the demo workspace.</DialogDescription></DialogHeader><form onSubmit={form.handleSubmit(saveContact)} className="space-y-3"><div className="space-y-1.5"><Label htmlFor="billing-email" className="text-xs text-studio-muted">Invoice email</Label><Input id="billing-email" type="email" {...form.register("email")} className="studio-input h-9 text-xs" />{form.formState.errors.email ? <p className="text-xs text-studio-danger">{form.formState.errors.email.message}</p> : null}</div><DialogFooter className="studio-dialog-footer flex-row justify-end gap-2 border-0 bg-transparent p-0"><Button type="button" variant="outline" onClick={() => setContactOpen(false)} className="studio-secondary-button h-9 text-xs">Cancel</Button><Button type="submit" className="studio-primary-button h-9 text-xs">Save contact</Button></DialogFooter></form></DialogContent></Dialog>
-  </div>;
+  const sampleVolumePaise = 10_000_000; // ₹1,00,000 online bookings
+  const selectedTier = COMMERCIAL_DEPOSIT_TIERS[commercial.depositTier];
+  const standardFeePaise = Math.round((sampleVolumePaise * 59) / 10000);
+  const currentFeePaise = Math.round((sampleVolumePaise * selectedTier.platformBps) / 10000);
+  const zohoFeePaise = Math.round((sampleVolumePaise * commercial.zohoUpiBps) / 10000);
+  const monthlySavingsPaise = standardFeePaise - currentFeePaise;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Commercial Model & Planned Admin Controls"
+        title="Partner pricing, deposit tiers & Admin controls"
+        description="The dedicated Admin Console is marked as Planned — this screen demonstrates how Book My Game configures payout frequency and refundable deposit tiers per café."
+        actions={<Badge className="studio-badge studio-badge-cyan">Admin app: Planned · configured here for demo</Badge>}
+      />
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Panel>
+          <p className="text-xs text-studio-muted">Listing &amp; walk-in fee</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-studio-success">₹0 (0%)</p>
+          <p className="mt-1 text-xs text-studio-muted">100% of walk-in revenue belongs to the café.</p>
+        </Panel>
+        <Panel>
+          <p className="text-xs text-studio-muted">Online booking share</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-studio-lime">{(selectedTier.platformBps / 100).toFixed(2)}%</p>
+          <p className="mt-1 text-xs text-studio-muted">Plus ~0.59% Zoho UPI at cost · ₹5 gamer convenience fee.</p>
+        </Panel>
+        <Panel>
+          <p className="text-xs text-studio-muted">Refundable security deposit</p>
+          <CurrencyText amountPaise={commercial.depositPaise} className="mt-1 block text-2xl font-semibold text-studio-fg" />
+          <p className="mt-1 text-xs text-studio-success">100% refundable on exit · lowers fee per booking.</p>
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <SectionTitle title="Admin Console (Planned) · Per-café rules" detail="Switch payout schedule and refundable deposit tier live." />
+            <Building2 size={16} className="text-studio-lime" />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs text-studio-muted">Zoho OneEscrow payout frequency (per café)</Label>
+            <Select
+              value={commercial.payoutFrequency}
+              onValueChange={(value) => value && setPayoutFrequency(value as "weekly" | "monthly")}
+            >
+              <SelectTrigger aria-label="Payout frequency" className="h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="studio-popover">
+                <SelectItem value="weekly">Weekly automated bank settlement (every Monday)</SelectItem>
+                <SelectItem value="monthly">Monthly consolidated bank settlement</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs text-studio-muted">Deposit-linked per-booking fee tier (₹5,000–₹15,000 by size)</Label>
+            <div className="space-y-2">
+              {(Object.entries(COMMERCIAL_DEPOSIT_TIERS) as Array<[DepositTier, (typeof COMMERCIAL_DEPOSIT_TIERS)[DepositTier]]>).map(
+                ([key, tier]) => {
+                  const active = commercial.depositTier === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setDepositTier(key)}
+                      className={`w-full rounded-xl border p-3.5 text-left transition ${
+                        active ? "border-studio-lime bg-studio-lime/10" : "border-studio-border bg-studio-bg/60 hover:border-studio-lime/40"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-studio-fg">{tier.label}</span>
+                        <span className="font-mono text-xs font-semibold text-studio-lime">{(tier.platformBps / 100).toFixed(2)}% fee</span>
+                      </div>
+                      <p className="mt-1 text-xs text-studio-muted">{tier.note}</p>
+                    </button>
+                  );
+                },
+              )}
+            </div>
+          </div>
+        </Panel>
+
+        <Panel className="space-y-4">
+          <SectionTitle title="Live commercial calculator (on ₹1,00,000 online bookings)" detail="Shows exact money landed in café bank under selected Admin rules." />
+          <div className="space-y-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-4 font-mono text-xs">
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Online bookings handled</span>
+              <span className="font-semibold text-studio-fg">{formatINR(sampleVolumePaise)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Book My Game fee ({(selectedTier.platformBps / 100).toFixed(2)}%)</span>
+              <span className="text-studio-warning">− {formatINR(currentFeePaise)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Zoho UPI pass-through (~0.59%)</span>
+              <span className="text-studio-warning">− {formatINR(zohoFeePaise)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Walk-in bookings (e.g. ₹2,50,000 counter)</span>
+              <span className="text-studio-success">₹0.00 fee (100% yours)</span>
+            </div>
+            <div className="flex justify-between border-t border-studio-border pt-2.5 text-sm font-semibold text-studio-lime">
+              <span>Net online payout ({commercial.payoutFrequency})</span>
+              <span>{formatINR(sampleVolumePaise - currentFeePaise - zohoFeePaise)}</span>
+            </div>
+            {monthlySavingsPaise > 0 ? (
+              <p className="pt-1 text-[11px] text-studio-success">
+                Saving {formatINR(monthlySavingsPaise)} every ₹1L online via refundable deposit tier!
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-3.5 text-xs text-studio-muted">
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-studio-success" />
+            <p className="leading-5">
+              <strong className="text-studio-fg">100% Exit Guarantee:</strong> If your café ever leaves mygamingslot, the{" "}
+              {formatINR(commercial.depositPaise)} deposit refunds in full after clearing pending chargebacks.
+            </p>
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
 }
 
-const orgSettingsSchema = z.object({ name: z.string().trim().min(2, "Organization name is required."), contactEmail: z.string().trim().email("Enter a valid contact email."), gstin: z.string().trim().optional(), });
-type OrgSettingsForm = z.infer<typeof orgSettingsSchema>;
-
 export function SettingsPage() {
-  const organizationId = useStudioStore((state) => state.organizationId);
-  const outletId = useStudioStore((state) => state.outletId);
-  const org = ORGANIZATIONS.find((item) => item.id === organizationId) ?? ORGANIZATIONS[0];
-  const [tab, setTab] = useState("organization");
-  const [invoiceReceipts, setInvoiceReceipts] = useState(true);
-  const [memberAlerts, setMemberAlerts] = useState(true);
-  const [maintenanceAlerts, setMaintenanceAlerts] = useState(true);
-  const [digest, setDigest] = useState(false);
-  const theme = useStudioStore((state) => state.theme);
-  const setTheme = useStudioStore((state) => state.setTheme);
   const setToast = useStudioStore((state) => state.setToast);
-  const form = useForm<OrgSettingsForm>({ resolver: zodResolver(orgSettingsSchema), defaultValues: { name: org.name, contactEmail: "ops@mygamingslot.com", gstin: "27AAFCN0204K1Z8" } });
-  function submit(values: OrgSettingsForm) { setToast(`${values.name} settings saved in local demo state.`); }
+  const [venueName, setVenueName] = useState("Bandra Gaming Arena");
+  const [gstin, setGstin] = useState("27AABCM1234F1Z5");
+  const [sacCode, setSacCode] = useState("999692");
 
-  return <div><PageHeader title="Organization settings" description="Set workspace details, venue preferences and the operating notifications used in this demo." eyebrow="Workspace controls" actions={<span className="studio-badge studio-badge-warning">Local settings only</span>} />
-    <div className="grid gap-4 xl:grid-cols-[210px_minmax(0,1fr)]"><Panel className="h-fit p-2"><nav aria-label="Settings sections" className="space-y-1">{[{ id: "organization", label: "Organization", icon: Store }, { id: "outlet", label: "Outlet preferences", icon: Gamepad2 }, { id: "receipts", label: "POS & receipts", icon: CreditCard }, { id: "notifications", label: "Notifications", icon: Bell }, { id: "appearance", label: "Appearance", icon: Sun }, { id: "security", label: "Workspace access", icon: ShieldCheck }].map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)} className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-medium transition", tab === id ? "bg-studio-lime/10 text-studio-lime" : "text-studio-muted hover:bg-studio-raised hover:text-studio-fg")}><Icon size={14} />{label}</button>)}</nav></Panel>
-      <Panel className="min-h-[470px] p-4 sm:p-5">
-        {tab === "organization" ? <form onSubmit={form.handleSubmit(submit)}><SectionTitle title="Organization profile" detail="These details are used for the Studio mock workspace." /><div className="max-w-xl space-y-4">{([["name", "Organization name", org.name], ["contactEmail", "Operations contact", "ops@mygamingslot.com"], ["gstin", "GSTIN", "27AAFCN0204K1Z8"]] as const).map(([name, label, placeholder]) => <div key={name} className="space-y-1.5"><Label htmlFor={`settings-${name}`} className="text-xs text-studio-muted">{label}</Label><Input id={`settings-${name}`} {...form.register(name)} placeholder={placeholder} className="studio-input h-9 text-xs" />{form.formState.errors[name] ? <p className="text-xs text-studio-danger">{form.formState.errors[name]?.message}</p> : null}</div>)}<div className="rounded-lg border border-studio-border bg-studio-bg p-3"><p className="text-xs text-studio-muted">Currency & locale</p><p className="mt-1.5 text-xs font-semibold">INR · India (en-IN)</p><p className="mt-1 text-xs text-studio-muted">Currency is locked in this prototype; financial values are stored as integer paise.</p></div><Button type="submit" className="studio-primary-button h-9 text-xs">Save organization details</Button></div></form> : null}
-        {tab === "outlet" ? <div><SectionTitle title="Outlet preferences" detail="Operating defaults for the currently selected venue." /><div className="max-w-xl space-y-3">{[["Current outlet", "Bandra Arena · MUM-01"], ["Timezone", "Asia/Kolkata · UTC+05:30"], ["Business hours", "10:00 AM — 1:00 AM"], ["Station idle alert", "After 10 minutes"]].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 rounded-lg border border-studio-border bg-studio-bg px-3 py-2.5"><span className="text-xs text-studio-muted">{label}</span><span className="text-right text-xs font-semibold">{label === "Current outlet" ? (useStudioStore.getState().outlets.find((outlet) => outlet.id === outletId)?.name ?? value.split(" · ")[0]) : value}</span></div>)}<Button onClick={() => setToast("Outlet preferences saved to this local demo.")} className="studio-primary-button h-9 text-xs">Save outlet preferences</Button></div></div> : null}
-        {tab === "receipts" ? <div><SectionTitle title="POS & receipt defaults" detail="Preview settings for local sample invoices." /><div className="max-w-xl divide-y divide-studio-border rounded-lg border border-studio-border">{[["invoiceReceipts", "Show itemized tax on receipt", "Tax is included as a demo 18% line."], ["invoiceFooter", "Show venue footer note", "Add a thank-you message to the invoice."], ["invoiceMember", "Include membership savings", "Show member pricing alongside total."]].map(([id, label, detail]) => <div key={id} className="flex items-center justify-between gap-4 p-3"><div><p className="text-xs font-semibold">{label}</p><p className="mt-1 text-xs text-studio-muted">{detail}</p></div><Switch checked={id === "invoiceReceipts" ? invoiceReceipts : id === "invoiceMember" ? memberAlerts : true} onCheckedChange={(checked) => id === "invoiceReceipts" ? setInvoiceReceipts(checked) : id === "invoiceMember" ? setMemberAlerts(checked) : setToast(checked ? "Invoice footer enabled." : "Invoice footer hidden.")} /></div>)}</div><Button onClick={() => setToast("Receipt defaults saved in demo state.")} className="studio-primary-button mt-4 h-9 text-xs">Save receipt settings</Button></div> : null}
-        {tab === "notifications" ? <div><SectionTitle title="Operational notifications" detail="Choose which local notices appear in the workspace." /><div className="max-w-xl divide-y divide-studio-border rounded-lg border border-studio-border">{[{ label: "Member renewal alerts", detail: "Flag memberships approaching renewal", checked: memberAlerts, update: setMemberAlerts }, { label: "Maintenance reminders", detail: "Notify when a device is due for a service check", checked: maintenanceAlerts, update: setMaintenanceAlerts }, { label: "Weekly digest", detail: "Summarize outlet activity each Monday", checked: digest, update: setDigest }].map(({ label, detail, checked, update }) => <div key={label} className="flex items-center justify-between gap-4 p-3"><div><p className="text-xs font-semibold">{label}</p><p className="mt-1 text-xs text-studio-muted">{detail}</p></div><Switch checked={checked} onCheckedChange={update} /></div>)}</div><Button onClick={() => setToast("Notification preferences saved in this demo.")} className="studio-primary-button mt-4 h-9 text-xs">Save notification settings</Button></div> : null}
-        {tab === "appearance" ? <div className="max-w-xl"><SectionTitle title="Appearance & interaction" detail="Tune the workspace to your screen, browser and play style." /><div className="mb-4 flex items-center gap-3 rounded-lg border border-studio-border bg-studio-bg p-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-studio-lime/10 text-studio-lime"><Sun size={15} /></span><div className="min-w-0 flex-1"><p className="text-xs font-semibold">Light appearance</p><p className="mt-1 text-xs text-studio-muted">Use warm porcelain surfaces for this Studio workspace.</p></div><Switch checked={theme === "light"} onCheckedChange={(checked) => setTheme(checked ? "light" : "dark")} aria-label="Light appearance" /></div><ExperiencePreferences compact /></div> : null}
-        {tab === "security" ? <div><SectionTitle title="Workspace access preview" detail="This prototype does not authenticate or authorize users." /><div className="max-w-xl rounded-xl border border-studio-warning/25 bg-studio-warning/[.045] p-4"><ShieldCheck size={18} className="text-studio-warning" /><h3 className="mt-3 text-xs font-semibold">Connect a server-side permission system before launch</h3><p className="mt-1 text-xs leading-5 text-studio-muted">The role selector only changes what the UI displays. Identity verification, scoped organization access, audit retention and privileged actions require backend enforcement.</p><Button variant="outline" onClick={() => setToast("Access checklist saved as demo guidance.")} className="studio-secondary-button mt-3 h-8 gap-1.5 text-xs">Acknowledge <Check size={12} /></Button></div><p className="mt-4 text-xs text-studio-muted">Current role view: <span className="font-semibold text-studio-fg">{useStudioStore.getState().role}</span></p></div> : null}
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Venue Profile & GST Receipt Config"
+        title="Organization settings"
+        description="Configure venue branding, GST invoicing fields and Zoho Payments beneficiary metadata."
+      />
+      <Panel className="max-w-2xl space-y-4">
+        <div className="flex items-center gap-2 text-xs text-studio-success">
+          <ShieldCheck size={15} /> Verified Indian Gaming Venue Demo Configuration
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="org-venue" className="text-xs text-studio-muted">Café legal / display name</Label>
+          <Input id="org-venue" value={venueName} onChange={(e) => setVenueName(e.target.value)} className="h-11" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="org-gstin" className="text-xs text-studio-muted">Venue GSTIN</Label>
+            <Input id="org-gstin" value={gstin} onChange={(e) => setGstin(e.target.value)} className="h-11 font-mono text-xs" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="org-sac" className="text-xs text-studio-muted">SAC code</Label>
+            <Input id="org-sac" value={sacCode} onChange={(e) => setSacCode(e.target.value)} className="h-11 font-mono text-xs" />
+          </div>
+        </div>
+        <Button onClick={() => setToast(`Saved receipt settings for ${venueName}.`)} className="studio-primary-button min-h-11 px-5 text-xs sm:min-h-9">
+          Save workspace settings
+        </Button>
       </Panel>
     </div>
-  </div>;
+  );
 }

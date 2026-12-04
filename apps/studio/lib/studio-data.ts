@@ -10,13 +10,17 @@ import {
   CreditCard,
   Gamepad2,
   Gauge,
+  Globe,
   LayoutDashboard,
+  MessageCircle,
   Monitor,
   ReceiptIndianRupee,
   Settings2,
   ShieldCheck,
   ShoppingBag,
+  SlidersHorizontal,
   Store,
+  Trophy,
   UserRoundCog,
   Users,
   type LucideIcon,
@@ -31,9 +35,10 @@ export type PaymentMethod = "cash" | "upi-manual" | "online" | "split";
 export const DEMO_NOW = new Date("2026-11-29T18:00:00+05:30");
 
 export type StudioModuleId =
-  | "overview" | "command" | "stations" | "sessions" | "bookings" | "pos" | "cash"
-  | "customers" | "memberships" | "finance" | "analytics" | "staff" | "outlets"
-  | "marketplace" | "subscription" | "audit" | "settings";
+  | "overview" | "command" | "stations" | "sessions" | "bookings" | "pricing"
+  | "whatsapp" | "packages" | "pos" | "cash" | "customers" | "memberships"
+  | "finance" | "analytics" | "staff" | "outlets" | "tenancy" | "marketplace"
+  | "subscription" | "audit" | "settings";
 
 export const ROLE_LABELS: Record<StudioRole, string> = {
   owner: "Organization owner",
@@ -57,23 +62,27 @@ const leadershipRoles: StudioRole[] = ["owner", "admin"];
 const managementRoles: StudioRole[] = ["owner", "admin", "manager"];
 
 export const STUDIO_MODULES: StudioModule[] = [
-  { id: "overview", label: "Business overview", description: "A clear read on the health of your gaming business.", group: "Workspace", icon: LayoutDashboard, roles: allRoles },
-  { id: "command", label: "Live command centre", description: "Watch every station and control live play across your outlet.", group: "Workspace", icon: Gauge, roles: allRoles },
-  { id: "stations", label: "Gaming stations", description: "Manage devices, rates, zones and maintenance windows.", group: "Workspace", icon: Monitor, roles: allRoles },
-  { id: "sessions", label: "Sessions", description: "Track active play, duration and session history.", group: "Operations", icon: Activity, roles: allRoles },
-  { id: "bookings", label: "Bookings & calendar", description: "Plan reservations and turn walk-ins into sessions.", group: "Operations", icon: CalendarDays, roles: allRoles },
-  { id: "pos", label: "POS & billing", description: "Build an order, split the tender and issue an invoice preview.", group: "Operations", icon: ShoppingBag, roles: ["owner", "admin", "manager", "cashier"] },
-  { id: "cash", label: "Cash register", description: "Record cash and manually verified UPI collections.", group: "Operations", icon: Banknote, roles: ["owner", "admin", "manager", "cashier"] },
-  { id: "customers", label: "Customers", description: "Keep customer profiles and visit history in one place.", group: "Customers", icon: Users, roles: ["owner", "admin", "manager", "receptionist", "cashier"] },
-  { id: "memberships", label: "Memberships", description: "Configure paid plans, benefits and renewals.", group: "Customers", icon: BadgeCheck, roles: ["owner", "admin", "manager", "receptionist"] },
-  { id: "finance", label: "Finance & reconciliation", description: "Review collections, settlement mix and register closeouts.", group: "Insights", icon: CircleDollarSign, roles: managementRoles },
-  { id: "analytics", label: "Advanced analytics", description: "Explore revenue, occupancy and customer patterns.", group: "Insights", icon: ChartNoAxesCombined, roles: managementRoles },
-  { id: "staff", label: "Staff & roles", description: "Manage your team and preview role-specific navigation.", group: "Organization", icon: UserRoundCog, roles: managementRoles },
-  { id: "outlets", label: "Multi-outlet management", description: "Compare locations and switch the active workspace.", group: "Organization", icon: Store, roles: leadershipRoles },
-  { id: "marketplace", label: "Module marketplace", description: "Add paid tools to fit the way your venues operate.", group: "Platform", icon: ShoppingBag, roles: leadershipRoles },
-  { id: "subscription", label: "SaaS subscription", description: "See your workspace plan, billing and usage limits.", group: "Platform", icon: CreditCard, roles: leadershipRoles },
-  { id: "audit", label: "Audit logs", description: "A transparent history of operational changes.", group: "Platform", icon: ClipboardList, roles: managementRoles },
-  { id: "settings", label: "Organization settings", description: "Manage venue details, receipts and workspace preferences.", group: "Platform", icon: Settings2, roles: leadershipRoles },
+  { id: "overview", label: "Business overview", description: "Lead with your 7 daily pitch wins: fill idle hours, control cash and payouts.", group: "Workspace", icon: LayoutDashboard, roles: allRoles },
+  { id: "command", label: "Live floor & lock", description: "3-tap walk-in counter, bill-linked PC locks and live station timers.", group: "Workspace", icon: Gauge, roles: allRoles },
+  { id: "stations", label: "Gaming stations", description: "Manage PCs, PS5 lounges, VR zones, specs and lock agents.", group: "Workspace", icon: Monitor, roles: allRoles },
+  { id: "sessions", label: "Sessions & tabs", description: "Track active play, snacks added to session bills and history.", group: "Operations", icon: Activity, roles: allRoles },
+  { id: "bookings", label: "Bookings & slots", description: "Calendar grid, holds, deposits, check-in and no-show recovery.", group: "Operations", icon: CalendarDays, roles: allRoles },
+  { id: "pricing", label: "Dynamic & AI pricing", description: "Peak, off-peak, student rates and one-tap AI price suggestions.", group: "Growth & Pricing", icon: SlidersHorizontal, roles: managementRoles },
+  { id: "whatsapp", label: "WhatsApp & alerts", description: "Automated triggers, consent ledger, equal review link & owner alerts.", group: "Growth & Pricing", icon: MessageCircle, roles: managementRoles },
+  { id: "packages", label: "Parties & tournaments", description: "Birthday & corporate packages, referral coins and UPI tournament brackets.", group: "Growth & Pricing", icon: Trophy, roles: ["owner", "admin", "manager", "receptionist"] },
+  { id: "pos", label: "Food court & khata", description: "Menu items, snacks to active session bill, split bills and customer tabs.", group: "Operations", icon: ShoppingBag, roles: ["owner", "admin", "manager", "cashier"] },
+  { id: "cash", label: "Cash control & leaks", description: "Drawer reconciliation, manual UPI and staff cash-leak flags.", group: "Control & Money", icon: Banknote, roles: ["owner", "admin", "manager", "cashier"] },
+  { id: "customers", label: "Players & coins", description: "CRM segments, non-withdrawable off-peak loyalty coins and consent.", group: "Growth & Pricing", icon: Users, roles: ["owner", "admin", "manager", "receptionist", "cashier"] },
+  { id: "memberships", label: "Passes & prepaid", description: "Prepaid hour packs and off-peak loyalty benefits.", group: "Growth & Pricing", icon: BadgeCheck, roles: ["owner", "admin", "manager", "receptionist"] },
+  { id: "finance", label: "Payouts & GST export", description: "Transparent Zoho UPI payout statement and 1-click GST export.", group: "Control & Money", icon: CircleDollarSign, roles: managementRoles },
+  { id: "analytics", label: "Profit & idle hours", description: "One-tap idle offers, true profit after electricity/AC and Month-1 proof.", group: "Control & Money", icon: ChartNoAxesCombined, roles: managementRoles },
+  { id: "staff", label: "Staff PIN & visibility", description: "Shifts, 4-digit PIN attendance (no selfies) and owner-sight transparency.", group: "Control & Money", icon: UserRoundCog, roles: managementRoles },
+  { id: "outlets", label: "Outlets & floor", description: "Switch cafés and compare multi-outlet availability.", group: "Multi-Tenant & Admin", icon: Store, roles: leadershipRoles },
+  { id: "tenancy", label: "Websites, domains & API", description: "Free <slug>.mygamingslot.com templates, custom domains and API keys.", group: "Multi-Tenant & Admin", icon: Globe, roles: leadershipRoles },
+  { id: "marketplace", label: "Pay-as-you-turn-on", description: "Optional add-ons with ₹0 fixed lock-in and free walk-in billing.", group: "Multi-Tenant & Admin", icon: ShoppingBag, roles: leadershipRoles },
+  { id: "subscription", label: "Commercials & Admin", description: "Planned Admin controls: weekly/monthly payout & refundable deposit tiers.", group: "Multi-Tenant & Admin", icon: CreditCard, roles: leadershipRoles },
+  { id: "audit", label: "Audit logs", description: "Immutable history of price overrides, voids, locks and cash closes.", group: "Control & Money", icon: ClipboardList, roles: managementRoles },
+  { id: "settings", label: "Workspace rules", description: "Manage venue details, tax receipts and operational rules.", group: "Multi-Tenant & Admin", icon: Settings2, roles: leadershipRoles },
 ];
 
 export const MOBILE_MODULES: StudioModuleId[] = ["overview", "command", "bookings", "pos", "cash"];
