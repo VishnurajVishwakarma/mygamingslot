@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import {
   BOOKING_SEED,
+  buildBookingSeed,
+  buildSessionSeed,
   CUSTOMER_SEED,
   DEMO_NOW,
+  formatLocalDateKey,
   makeReference,
   OUTLETS,
   PRODUCT_SEED,
@@ -33,6 +36,7 @@ import {
   OWNER_ALERTS_SEED,
   PARTY_ENQUIRIES_SEED,
   PARTY_PACKAGES_SEED,
+  PAYOUT_STATEMENTS_SEED,
   PRICING_RULES_SEED,
   TENANTS_SEED,
   TOURNAMENTS_SEED,
@@ -47,6 +51,7 @@ import {
   type OwnerAlertRule,
   type PartyEnquiry,
   type PartyPackage,
+  type PayoutStatementLine,
   type PricingRule,
   type TenantConfig,
   type Tournament,
@@ -109,11 +114,19 @@ type StudioState = {
   tenants: TenantConfig[];
   idleHours: IdleHourSlot[];
   commercialConfig: CommercialAdminConfig;
+  payoutStatements: PayoutStatementLine[];
   powerCostPerHourPaise: number;
+  currentDateIso: string;
+  focusedStationId: string | null;
+  lastSettledTxId: string | null;
+  whatsappNumber: string;
+  whatsappConnected: boolean;
   auditEntries: AuditLogEntry[];
   register: RegisterState;
   toast: string | null;
 
+  syncCurrentDate: (now: Date) => void;
+  setFocusedStation: (stationId: string | null) => void;
   setOrganization: (id: string) => void;
   setOutlet: (id: string) => void;
   setRole: (role: StudioRole) => void;
@@ -160,8 +173,18 @@ type StudioState = {
   toggleOwnerAlert: (alertId: OwnerAlertRule["id"]) => void;
   simulateOwnerAlert: (alertId: OwnerAlertRule["id"]) => void;
   sendIdleHourOffer: (idleId: string) => void;
+  setWhatsappNumber: (number: string) => void;
+  toggleWhatsappConnected: () => void;
 
   reviewCashLeakFlag: (flagId: string) => void;
+  markTransactionSettled: (txId: string) => void;
+  settleSessionBill: (params: {
+    stationId: string;
+    totalPaise: number;
+    method: PaymentMethod;
+    reference?: string;
+    khataId?: string;
+  }) => Transaction | null;
   addPartyEnquiry: (enquiry: Omit<PartyEnquiry, "id" | "status">) => void;
   updatePartyEnquiryStatus: (enquiryId: string, status: PartyEnquiry["status"]) => void;
   advanceTournamentMatch: (tournamentId: string, matchId: string, winner: string) => void;
@@ -244,15 +267,32 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     gamerConvenienceFeePaise: 500,
     walkInCommissionPaise: 0,
   },
+  payoutStatements: PAYOUT_STATEMENTS_SEED.map((item) => ({ ...item })),
   powerCostPerHourPaise: 400,
+  currentDateIso: demoIso,
+  focusedStationId: "PC-01",
+  lastSettledTxId: null,
+  whatsappNumber: "+91 98201 00412",
+  whatsappConnected: true,
   auditEntries: [
-    { id: "AUD-301", actor: "Kunal Desai", module: "Cash control", action: "Flagged 25% manual counter discount (CL-104)", timestamp: "Today · 3:40 PM" },
-    { id: "AUD-302", actor: "System PC Agent", module: "Live floor", action: "Auto-locked PC-02 & PC-07 awaiting paid bill", timestamp: "Today · 4:10 PM" },
-    { id: "AUD-303", actor: "Aarav Mehta", module: "Commercials", action: "Accepted ₹10,000 refundable deposit tier (0.35% fee)", timestamp: "Yesterday · 7:15 PM" },
+    { id: "AUD-301", actor: "Kunal Desai", module: "Day close & cash drawer", action: "Flagged 25% manual counter discount (CL-104)", timestamp: "Today · 3:40 PM" },
+    { id: "AUD-302", actor: "System PC Agent", module: "Live floor", action: "Locked idle unassigned stations PC-02, PC-07, PC-09 & PC-10", timestamp: "Today · 4:10 PM" },
+    { id: "AUD-303", actor: "Aarav Mehta", module: "Your charges", action: "Applied ₹10,000 refundable deposit tier (0.35% per booking)", timestamp: "Yesterday · 7:15 PM" },
   ],
   register: { ...seedRegister },
   toast: null,
 
+  syncCurrentDate: (now) => {
+    const nextKey = formatLocalDateKey(now);
+    const currentKey = formatLocalDateKey(new Date(get().currentDateIso));
+    if (nextKey === currentKey) return;
+    set({
+      currentDateIso: now.toISOString(),
+      bookings: buildBookingSeed(now),
+      sessions: buildSessionSeed(now),
+    });
+  },
+  setFocusedStation: (focusedStationId) => set({ focusedStationId }),
   setOrganization: (organizationId) => {
     const firstOutlet = get().outlets.find((outlet) => outlet.orgId === organizationId);
     if (!firstOutlet) return;
@@ -423,6 +463,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const stationRate = state.stations.find((item) => item.id === booking.stationId)?.hourlyRatePaise ?? 15000;
       return {
         bookings: nextBookings,
+        focusedStationId: booking.stationId,
         lockedStationIds: state.lockedStationIds.filter((lockedId) => lockedId !== booking.stationId),
         stations: state.stations.map((item) =>
           item.id === booking.stationId
@@ -434,15 +475,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             id,
             customer: booking.customer,
             stationId: booking.stationId,
+            bookingId: booking.id,
             game: booking.game,
-            startedAt: demoIso,
+            startedAt: state.currentDateIso,
             durationMinutes: 0,
             ratePaise: stationRate,
             status: "active",
           },
           ...state.sessions,
         ],
-        toast: `${booking.customer} checked in on ${booking.stationId} (unlocked).`,
+        toast: `${booking.customer} checked in on ${booking.stationId}.`,
       };
     }),
 
@@ -687,7 +729,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setCommercialPayoutFrequency: (payoutFrequency) =>
     set((state) => ({
       commercialConfig: { ...state.commercialConfig, payoutFrequency },
-      toast: `Payout frequency switched to ${payoutFrequency} in Admin preview.`,
+      toast: `Payout cadence updated to ${payoutFrequency} (Set by Book My Game).`,
     })),
   setCommercialDepositTier: (tier) =>
     set((state) => ({
@@ -699,6 +741,51 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       toast: `${COMMERCIAL_DEPOSIT_TIERS[tier].label} active (100% refundable on exit).`,
     })),
   setPowerCostPerHour: (powerCostPerHourPaise) => set({ powerCostPerHourPaise }),
+
+  setWhatsappNumber: (whatsappNumber) => set({ whatsappNumber }),
+  toggleWhatsappConnected: () =>
+    set((state) => ({
+      whatsappConnected: !state.whatsappConnected,
+      toast: !state.whatsappConnected ? "WhatsApp number connected for café alerts." : "WhatsApp number paused.",
+    })),
+
+  markTransactionSettled: (txId) =>
+    set((state) => {
+      const tx = state.transactions.find((item) => item.id === txId);
+      if (!tx || tx.status === "settled") return state;
+      return {
+        transactions: state.transactions.map((item) => (item.id === txId ? { ...item, status: "settled" } : item)),
+        toast: `Collected pending bill ${tx.id} (${tx.customer}).`,
+      };
+    }),
+
+  settleSessionBill: ({ stationId, totalPaise, method, reference, khataId }) => {
+    const state = get();
+    const station = state.stations.find((item) => item.id === stationId);
+    if (!station) return null;
+    const session = state.sessions.find((item) => item.id === station.sessionId);
+    const customerName = station.customer ?? "Walk-in guest";
+
+    if (khataId) {
+      get().chargeToKhata(khataId, totalPaise, `${stationId} session bill`);
+    }
+    const tx = get().addTransaction({
+      customer: customerName,
+      method,
+      amountPaise: totalPaise,
+      kind: "session",
+      reference: reference?.trim() || makeReference(method === "cash" ? "CSH" : "UPI"),
+      sessionId: session?.id,
+      bookingId: session?.bookingId,
+      stationId,
+    });
+    if (station.status === "active" || station.status === "paused") {
+      get().runStationAction(station.id, "end");
+    }
+    get().toggleStationLock(station.id, false);
+    set({ lastSettledTxId: tx.id, toast: `Settled ${station.id} (${tx.id}) — now visible on My statement.` });
+    return tx;
+  },
 
   addTransaction: (input) => {
     const { cashPortionPaise: explicitCashPortion, ...transactionInput } = input;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Building2, CheckCircle2, Globe, MessageCircle, ShieldCheck, SlidersHorizontal, Trophy } from "lucide-react";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
@@ -21,30 +22,30 @@ export function MarketplacePage() {
   const modules = [
     {
       id: "whatsapp",
-      title: "WhatsApp Pro & Owner Alerts",
-      detail: "Booking confirmations, 2–5 PM fill blasts, idle alerts & big-discount owner pings.",
-      unit: `${formatINR(addonPricesPaise.whatsappRate ?? 48)}/msg`,
+      title: "WhatsApp Pro",
+      detail: "Booking confirmations, 2–5 PM empty-hour fill blasts, owner alerts & uniform Google review ask.",
+      unit: `${formatINR(addonPricesPaise.whatsappRate ?? 48)} per message`,
       icon: MessageCircle,
     },
     {
       id: "dynamic-pricing",
       title: "Dynamic Demand & AI Pricing",
-      detail: "Auto-adjust peak/off-peak PC & PS5 hourly slabs plus 1-tap AI recommendations.",
-      unit: `${formatINR(addonPricesPaise["dynamic-pricing"] ?? 59900)}/mo`,
+      detail: "Auto-adjust peak/off-peak PC & PS5 hourly slabs plus 1-tap AI suggestions.",
+      unit: `${formatINR(addonPricesPaise["dynamic-pricing"] ?? 59900)} per month`,
       icon: SlidersHorizontal,
     },
     {
       id: "tournaments",
-      title: "Tournament Brackets & UPI Entry",
-      detail: "5v5 / 1v1 brackets with Zoho UPI entry collection (prizes settled at venue).",
-      unit: `${formatINR(addonPricesPaise.tournaments ?? 39900)}/mo`,
+      title: "Tournament Brackets",
+      detail: "5v5 / 1v1 brackets with online UPI entry collection (prizes paid offline at the café).",
+      unit: `${formatINR(addonPricesPaise.tournaments ?? 39900)} per month`,
       icon: Trophy,
     },
     {
       id: "domain",
-      title: "Custom Domain SSL Mapping",
-      detail: "Point book.yourcafe.in to your free <slug>.mygamingslot.com tenant site.",
-      unit: `${formatINR(addonPricesPaise.domain ?? 29900)}/mo`,
+      title: "Custom Domain SSL",
+      detail: "Point book.yourcafe.in cleanly to your free <slug>.mygamingslot.com site.",
+      unit: `${formatINR(addonPricesPaise.domain ?? 29900)} per month`,
       icon: Globe,
     },
   ];
@@ -52,9 +53,9 @@ export function MarketplacePage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Zero Monthly Lock-In · Open Platform"
-        title="Pay only for what you turn on"
-        description="Core floor POS, walk-ins (₹0 fee), station locking and free <slug>.mygamingslot.com listing stay free forever. Toggle optional growth add-ons below."
+        eyebrow="Setup · Optional extras"
+        title="Add-ons"
+        description="Turn on only what helps your café grow. Walk-in billing stays free (₹0) forever, with zero monthly lock-in."
       />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -84,9 +85,9 @@ export function MarketplacePage() {
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-studio-border pt-3 text-xs">
                 <Badge className={enabled ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
-                  {enabled ? "Active on café" : "Paused · ₹0 billed"}
+                  {enabled ? "Active on café" : "Off · ₹0 billed"}
                 </Badge>
-                <span className="font-mono text-studio-muted">Cancel any month</span>
+                <span className="font-mono text-studio-muted">Turn off anytime</span>
               </div>
             </Panel>
           );
@@ -106,27 +107,28 @@ export function SubscriptionPage() {
   const standardFeePaise = Math.round((sampleVolumePaise * 59) / 10000);
   const currentFeePaise = Math.round((sampleVolumePaise * selectedTier.platformBps) / 10000);
   const zohoFeePaise = Math.round((sampleVolumePaise * commercial.zohoUpiBps) / 10000);
+  const netOnlinePaise = sampleVolumePaise - currentFeePaise - zohoFeePaise;
   const monthlySavingsPaise = standardFeePaise - currentFeePaise;
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Commercial Model & Planned Admin Controls"
-        title="Partner pricing, deposit tiers & Admin controls"
-        description="The dedicated Admin Console is marked as Planned — this screen demonstrates how Book My Game configures payout frequency and refundable deposit tiers per café."
-        actions={<Badge className="studio-badge studio-badge-cyan">Admin app: Planned · configured here for demo</Badge>}
+        eyebrow="Setup · Café commercial deal"
+        title="Your charges"
+        description="Deposit-linked per-booking fee tiers, payout schedule to your bank, and ₹1,00,000 online booking calculator for Bandra Arena."
+        actions={<Badge className="studio-badge studio-badge-cyan">Set by Book My Game — shown here for your café</Badge>}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Panel>
           <p className="text-xs text-studio-muted">Listing &amp; walk-in fee</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-studio-success">₹0 (0%)</p>
-          <p className="mt-1 text-xs text-studio-muted">100% of walk-in revenue belongs to the café.</p>
+          <p className="mt-1 text-xs text-studio-muted">Walk-in customers stay 100% yours.</p>
         </Panel>
         <Panel>
-          <p className="text-xs text-studio-muted">Online booking share</p>
+          <p className="text-xs text-studio-muted">Book My Game online share</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-studio-lime">{(selectedTier.platformBps / 100).toFixed(2)}%</p>
-          <p className="mt-1 text-xs text-studio-muted">Plus ~0.59% Zoho UPI at cost · ₹5 gamer convenience fee.</p>
+          <p className="mt-1 text-xs text-studio-muted">Plus ~0.59% gateway fee (Zoho UPI at cost) · ≤₹5 player fee not deducted.</p>
         </Panel>
         <Panel>
           <p className="text-xs text-studio-muted">Refundable security deposit</p>
@@ -138,12 +140,12 @@ export function SubscriptionPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <SectionTitle title="Admin Console (Planned) · Per-café rules" detail="Switch payout schedule and refundable deposit tier live." />
+            <SectionTitle title="Set by Book My Game — shown here for your café" detail="Payout frequency & deposit-linked tier configured per café in platform admin." />
             <Building2 size={16} className="text-studio-lime" />
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs text-studio-muted">Zoho OneEscrow payout frequency (per café)</Label>
+            <Label className="text-xs text-studio-muted">Payout frequency to your bank</Label>
             <Select
               value={commercial.payoutFrequency}
               onValueChange={(value) => value && setPayoutFrequency(value as "weekly" | "monthly")}
@@ -152,14 +154,14 @@ export function SubscriptionPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="studio-popover">
-                <SelectItem value="weekly">Weekly automated bank settlement (every Monday)</SelectItem>
-                <SelectItem value="monthly">Monthly consolidated bank settlement</SelectItem>
+                <SelectItem value="weekly">Weekly automated bank payout</SelectItem>
+                <SelectItem value="monthly">Monthly consolidated bank payout</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs text-studio-muted">Deposit-linked per-booking fee tier (₹5,000–₹15,000 by size)</Label>
+            <Label className="text-xs text-studio-muted">Deposit-linked per-booking fee tiers (₹5,000–₹15,000 by café size)</Label>
             <div className="space-y-2">
               {(Object.entries(COMMERCIAL_DEPOSIT_TIERS) as Array<[DepositTier, (typeof COMMERCIAL_DEPOSIT_TIERS)[DepositTier]]>).map(
                 ([key, tier]) => {
@@ -187,31 +189,34 @@ export function SubscriptionPage() {
         </Panel>
 
         <Panel className="space-y-4">
-          <SectionTitle title="Live commercial calculator (on ₹1,00,000 online bookings)" detail="Shows exact money landed in café bank under selected Admin rules." />
+          <SectionTitle title="₹1,00,000 online bookings calculator" detail="You keep ₹99,060 of every ₹1,00,000 booked online on the 0.35% tier." />
           <div className="space-y-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-4 font-mono text-xs">
             <div className="flex justify-between">
-              <span className="text-studio-muted">Online bookings handled</span>
+              <span className="text-studio-muted">Gross online bookings</span>
               <span className="font-semibold text-studio-fg">{formatINR(sampleVolumePaise)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-studio-muted">Book My Game fee ({(selectedTier.platformBps / 100).toFixed(2)}%)</span>
+              <span className="text-studio-muted">Book My Game share ({(selectedTier.platformBps / 100).toFixed(2)}%)</span>
               <span className="text-studio-warning">− {formatINR(currentFeePaise)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-studio-muted">Zoho UPI pass-through (~0.59%)</span>
-              <span className="text-studio-warning">− {formatINR(zohoFeePaise)}</span>
+            <div>
+              <div className="flex justify-between">
+                <span className="text-studio-muted">Gateway fee (~0.59%)</span>
+                <span className="text-studio-warning">− {formatINR(zohoFeePaise)}</span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-studio-dim">Payout to your bank · Zoho UPI, at cost</p>
             </div>
             <div className="flex justify-between">
-              <span className="text-studio-muted">Walk-in bookings (e.g. ₹2,50,000 counter)</span>
+              <span className="text-studio-muted">Walk-in counter bookings</span>
               <span className="text-studio-success">₹0.00 fee (100% yours)</span>
             </div>
             <div className="flex justify-between border-t border-studio-border pt-2.5 text-sm font-semibold text-studio-lime">
-              <span>Net online payout ({commercial.payoutFrequency})</span>
-              <span>{formatINR(sampleVolumePaise - currentFeePaise - zohoFeePaise)}</span>
+              <span>Net paid ({commercial.payoutFrequency})</span>
+              <span>{formatINR(netOnlinePaise)}</span>
             </div>
             {monthlySavingsPaise > 0 ? (
               <p className="pt-1 text-[11px] text-studio-success">
-                Saving {formatINR(monthlySavingsPaise)} every ₹1L online via refundable deposit tier!
+                Saves {formatINR(monthlySavingsPaise)} per ₹1,00,000 online vs the 0.59% open tier.
               </p>
             ) : null}
           </div>
@@ -219,8 +224,8 @@ export function SubscriptionPage() {
           <div className="flex items-start gap-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-3.5 text-xs text-studio-muted">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-studio-success" />
             <p className="leading-5">
-              <strong className="text-studio-fg">100% Exit Guarantee:</strong> If your café ever leaves mygamingslot, the{" "}
-              {formatINR(commercial.depositPaise)} deposit refunds in full after clearing pending chargebacks.
+              <strong className="text-studio-fg">100% Exit Guarantee:</strong> Refundable deposit ({formatINR(commercial.depositPaise)}) is returned 100% on exit.{" "}
+              <Link href="/studio/finance#payouts" className="text-studio-lime underline">View live payout lines on My statement →</Link>
             </p>
           </div>
         </Panel>
@@ -238,16 +243,16 @@ export function SettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Venue Profile & GST Receipt Config"
-        title="Organization settings"
-        description="Configure venue branding, GST invoicing fields and Zoho Payments beneficiary metadata."
+        eyebrow="Setup"
+        title="Café settings"
+        description="Manage venue display name, GST service code (SAC 9996) invoice settings and receipt defaults."
       />
       <Panel className="max-w-2xl space-y-4">
         <div className="flex items-center gap-2 text-xs text-studio-success">
-          <ShieldCheck size={15} /> Verified Indian Gaming Venue Demo Configuration
+          <ShieldCheck size={15} /> Verified Indian Gaming Café Settings
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="org-venue" className="text-xs text-studio-muted">Café legal / display name</Label>
+          <Label htmlFor="org-venue" className="text-xs text-studio-muted">Café name</Label>
           <Input id="org-venue" value={venueName} onChange={(e) => setVenueName(e.target.value)} className="h-11" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -256,12 +261,12 @@ export function SettingsPage() {
             <Input id="org-gstin" value={gstin} onChange={(e) => setGstin(e.target.value)} className="h-11 font-mono text-xs" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="org-sac" className="text-xs text-studio-muted">SAC code</Label>
+            <Label htmlFor="org-sac" className="text-xs text-studio-muted">GST service code (SAC 9996)</Label>
             <Input id="org-sac" value={sacCode} onChange={(e) => setSacCode(e.target.value)} className="h-11 font-mono text-xs" />
           </div>
         </div>
-        <Button onClick={() => setToast(`Saved receipt settings for ${venueName}.`)} className="studio-primary-button min-h-11 px-5 text-xs sm:min-h-9">
-          Save workspace settings
+        <Button onClick={() => setToast(`Saved settings for ${venueName}.`)} className="studio-primary-button min-h-11 px-5 text-xs sm:min-h-9">
+          Save café settings
         </Button>
       </Panel>
     </div>

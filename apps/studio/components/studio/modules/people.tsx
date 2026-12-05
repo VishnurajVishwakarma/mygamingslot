@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Coins, Eye, KeyRound, Plus, Store, UserCheck, UserPlus } from "lucide-react";
+import { Coins, Eye, Gift, KeyRound, Plus, Store, UserCheck, UserPlus } from "lucide-react";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
@@ -18,6 +19,9 @@ import { useStudioStore } from "@/lib/studio-store";
 export function CustomersPage() {
   const customers = useStudioStore((state) => state.customers);
   const loyaltyCoins = useStudioStore((state) => state.loyaltyCoins);
+  const referrerCoins = useStudioStore((state) => state.referralBonusReferrerCoins);
+  const friendCoins = useStudioStore((state) => state.referralBonusFriendCoins);
+  const updateReferralCoins = useStudioStore((state) => state.updateReferralCoins);
   const awardCoins = useStudioStore((state) => state.awardLoyaltyCoins);
   const createCustomer = useStudioStore((state) => state.createCustomer);
 
@@ -65,7 +69,7 @@ export function CustomersPage() {
           type="button"
           variant="outline"
           onClick={() => awardCoins(row.original.id, 100, "Afternoon fill promo")}
-          className="studio-secondary-button min-h-11 text-xs sm:min-h-8"
+          className="studio-secondary-button min-h-9 text-xs"
         >
           +100 coins
         </Button>
@@ -84,29 +88,89 @@ export function CustomersPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="CRM & Non-Withdrawable Off-Peak Coins"
-        title="Players, segments & off-peak coins"
-        description="Segment regulars and inactive players; grant non-withdrawable loyalty coins redeemable strictly during slow hours. Zero gift cards or minor streak pressure."
+        eyebrow="Customers"
+        title="Players & coins"
+        description="Segment regulars, award non-withdrawable loyalty coins to fill slow hours, and configure referral coin bonuses. Zero gift cards or underage streaks."
         actions={
           <Button onClick={() => setOpen(true)} className="studio-primary-button min-h-11 gap-2 text-xs sm:min-h-9">
-            <UserPlus size={14} /> Add customer
+            <UserPlus size={14} /> Add player
           </Button>
         }
       />
 
+      <Panel>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Gift size={16} className="text-studio-lime" />
+            <SectionTitle title="Referral coins (shared with Parties & tournaments)" detail="Awarded when a regular brings a new walk-in or booked friend." />
+          </div>
+          <Link href="/studio/packages" className="text-xs text-studio-lime hover:underline">Also on Parties &amp; tournaments →</Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="cust-ref-referrer" className="text-xs text-studio-muted">Referrer off-peak coins</Label>
+            <Input
+              id="cust-ref-referrer"
+              type="number"
+              value={referrerCoins}
+              onChange={(e) => updateReferralCoins(Math.max(0, Number(e.target.value) || 0), friendCoins)}
+              className="h-11 font-mono"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cust-ref-friend" className="text-xs text-studio-muted">Referred friend coins</Label>
+            <Input
+              id="cust-ref-friend"
+              type="number"
+              value={friendCoins}
+              onChange={(e) => updateReferralCoins(referrerCoins, Math.max(0, Number(e.target.value) || 0))}
+              className="h-11 font-mono"
+            />
+          </div>
+        </div>
+      </Panel>
+
       <Panel padding={false}>
         <Tabs value={segment} onValueChange={(v) => setSegment(v as typeof segment)}>
           <div className="flex flex-col gap-3 border-b border-studio-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <SectionTitle title="CRM player directory" detail="Coins are café-bound & non-withdrawable." />
+            <SectionTitle title="Player directory" detail="Coins are non-withdrawable off-peak café credits." />
             <TabsList className="studio-tabs">
               <TabsTrigger value="all">All ({customers.length})</TabsTrigger>
               <TabsTrigger value="regulars">Regulars</TabsTrigger>
-              <TabsTrigger value="off-peak">Off-peak coin holders</TabsTrigger>
+              <TabsTrigger value="off-peak">Coin holders</TabsTrigger>
               <TabsTrigger value="at-risk">At-risk</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value={segment} className="mt-0">
-            <DataTable data={filtered} columns={columns} searchPlaceholder="Search name or phone…" />
+            <DataTable
+              data={filtered}
+              columns={columns}
+              searchPlaceholder="Search player or phone…"
+              mobileCard={(row) => (
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-studio-fg">{row.name}</p>
+                      <p className="font-mono text-xs text-studio-muted">{row.phone} · {row.visits} visits</p>
+                    </div>
+                    <StatusPill status={row.status} />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-studio-border/80 pt-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-studio-lime">
+                      <Coins size={13} /> {loyaltyCoins[row.id] ?? 0} coins · <CurrencyText amountPaise={row.spendPaise} />
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => awardCoins(row.id, 100, "Afternoon fill promo")}
+                      className="studio-secondary-button min-h-11 text-xs"
+                    >
+                      +100 coins
+                    </Button>
+                  </div>
+                </div>
+              )}
+            />
           </TabsContent>
         </Tabs>
       </Panel>
@@ -115,7 +179,7 @@ export function CustomersPage() {
         <DialogContent className="studio-dialog sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading">New player profile</DialogTitle>
-            <DialogDescription>Capture phone & email for booking receipts and off-peak coin balance.</DialogDescription>
+            <DialogDescription>Capture contact info for bookings, khata tabs and off-peak coins.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div className="space-y-1.5"><Label htmlFor="cust-name">Name</Label><Input id="cust-name" value={name} onChange={(e) => setName(e.target.value)} className="h-11" /></div>
@@ -135,17 +199,17 @@ export function CustomersPage() {
 export function MembershipsPage() {
   const setToast = useStudioStore((state) => state.setToast);
   const plans = [
-    { id: "offpeak-pass", name: "Off-Peak Weekday Pass", pricePaise: 99900, window: "Mon–Thu · 11 AM – 5 PM", perks: "12 PC hours + 200 bonus off-peak coins (non-withdrawable)" },
+    { id: "offpeak-pass", name: "Off-Peak Weekday Pass", pricePaise: 99900, window: "Mon–Thu · 11 AM – 5 PM", perks: "12 PC hours + 200 non-withdrawable off-peak coins" },
     { id: "squad-core", name: "Core Gamer 20-Hour Pack", pricePaise: 249900, window: "Any day · PC & PS5", perks: "20 prepaid hours · priority Discord squad queue" },
-    { id: "pro-esports", name: "Arena Pro Boot-Camp", pricePaise: 449900, window: "All zones + 240Hz Pro Booth", perks: "40 prepaid hours + complimentary Sunday tournament entry waiver" },
+    { id: "pro-esports", name: "Arena Pro Boot-Camp", pricePaise: 449900, window: "All zones + 240Hz Pro Booth", perks: "40 prepaid hours + Sunday tournament entry waiver" },
   ];
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Prepaid Hour Packs & Off-Peak Passes"
-        title="Memberships & prepaid passes"
-        description="Lock in upfront working capital with hour packs and slow-hour passes — strictly zero gift cards or underage streak mechanics."
+        eyebrow="Customers"
+        title="Passes & prepaid"
+        description="Prepaid hour packs and weekday passes for your regulars — strictly zero gift cards or underage streak mechanics."
       />
       <div className="grid gap-4 lg:grid-cols-3">
         {plans.map((plan, index) => (
@@ -189,13 +253,18 @@ export function StaffPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Shifts, PIN Attendance & Staff Transparency"
-        title="Staff PIN check-in & owner sight"
-        description="Shift clock-in uses fast 4-digit PINs (no selfie camera tracking) plus clear disclosure of everything logged to the owner."
+        eyebrow="Team & security"
+        title="Staff & PINs"
+        description="Shift roster, 4-digit PIN clock-in (zero selfie check-ins), and transparent visibility of what the owner can see. Payroll stays later."
         actions={
-          <Button onClick={() => setInviteOpen(true)} className="studio-primary-button min-h-11 gap-2 text-xs sm:min-h-9">
-            <Plus size={14} /> Invite staff member
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button nativeButton={false} render={<Link href="/studio/cash#staff-leak-flags" />} variant="outline" className="studio-secondary-button min-h-11 text-xs sm:min-h-9">
+              Staff leak flags
+            </Button>
+            <Button onClick={() => setInviteOpen(true)} className="studio-primary-button min-h-11 gap-2 text-xs sm:min-h-9">
+              <Plus size={14} /> Invite staff member
+            </Button>
+          </div>
         }
       />
 
@@ -219,7 +288,7 @@ export function StaffPage() {
                       </Badge>
                     </div>
                     <p className="mt-1 font-mono text-xs text-studio-muted">
-                      {pinRecord.shift} · {pinRecord.checkInAt} · Demo PIN: {pinRecord.pin}
+                      {pinRecord.shift} · {pinRecord.checkInAt} · PIN: {pinRecord.pin}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -250,7 +319,7 @@ export function StaffPage() {
           <Panel>
             <div className="flex items-center gap-2">
               <Eye size={16} className="text-studio-lime" />
-              <SectionTitle title="What the owner can see" detail="Built for trust with zero surprise surveillance." />
+              <SectionTitle title="What the owner can see" detail="Clear disclosure for desk staff — zero hidden tracking." />
             </div>
             <ul className="mt-3 space-y-2 text-xs leading-5 text-studio-muted">
               {OWNER_TRANSPARENCY_DISCLOSURE.map((point) => (
@@ -263,7 +332,7 @@ export function StaffPage() {
           </Panel>
 
           <Panel>
-            <SectionTitle title="Preview role permissions" detail="Test Studio navigation as Owner, Manager, Receptionist or Cashier." />
+            <SectionTitle title="Preview role permissions" detail="Test sidebar visibility by staff role." />
             <div className="mt-3 flex flex-wrap gap-2">
               {(["owner", "manager", "receptionist", "cashier"] as const).map((r) => (
                 <Button
@@ -327,9 +396,9 @@ export function OutletsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Multi-Outlet Control"
-        title="Venues & locations"
-        description="Switch active workspace between flagship Bandra Arena, Andheri Station and expansion cafés."
+        eyebrow="Setup"
+        title="Outlets"
+        description="Switch active venue workspace. Multi-branch consolidated comparisons stay out of v1 (later)."
       />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {outlets.map((outlet) => {

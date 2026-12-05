@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Copy, Globe, KeyRound, RefreshCw } from "lucide-react";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
@@ -35,9 +36,9 @@ export function TenancyPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Multi-Tenant White-Label & API"
-        title="Free subdomains, website templates & API"
-        description="Every listed Indian gaming café receives a free <slug>.mygamingslot.com booking site, optional custom domain mapping, tenant API keys, and Zoho UPI routing through Book My Game."
+        eyebrow="Setup · Storefront, domain & API"
+        title="Website & domain"
+        description="Free <slug>.mygamingslot.com booking site with an editable template, optional custom domain, and tenant API keys — routing bookings & UPI through Book My Game."
         actions={
           <Button
             onClick={() => updateTenant(activeTenant.outletId, { dnsVerified: true })}
@@ -50,7 +51,7 @@ export function TenancyPage() {
 
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionTitle title="Select café tenant" detail="Switch tenants to configure isolated subdomains, templates, WhatsApp and API keys." />
+          <SectionTitle title="Select café tenant" detail="Configure isolated subdomains, templates, WhatsApp and API keys per venue." />
           <Select value={activeTenant.outletId} onValueChange={(value) => value && setSelectedOutletId(value)}>
             <SelectTrigger aria-label="Select tenant café" className="h-11 w-full sm:w-72">
               <SelectValue />
@@ -68,19 +69,12 @@ export function TenancyPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="space-y-4">
-          <SectionTitle title="Website template & custom domain" detail="Zero setup cost. Bookings and Zoho UPI settlements route cleanly via Book My Game." />
+          <SectionTitle title="Website template & custom domain" detail="Bookings & Zoho UPI checkout route through Book My Game (see Your charges for fee details)." />
 
           <div className="space-y-1.5">
-            <Label htmlFor="tenant-subdomain" className="text-xs text-studio-muted">
-              Free Book My Game subdomain
-            </Label>
+            <Label htmlFor="tenant-subdomain" className="text-xs text-studio-muted">Free Book My Game subdomain</Label>
             <div className="flex gap-2">
-              <Input
-                id="tenant-subdomain"
-                readOnly
-                value={activeTenant.subdomain}
-                className="h-11 font-mono text-xs text-studio-lime"
-              />
+              <Input id="tenant-subdomain" readOnly value={activeTenant.subdomain} className="h-11 font-mono text-xs text-studio-lime" />
               <Button
                 type="button"
                 variant="outline"
@@ -94,9 +88,7 @@ export function TenancyPage() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="tenant-custom-domain" className="text-xs text-studio-muted">
-                Custom domain (optional)
-              </Label>
+              <Label htmlFor="tenant-custom-domain" className="text-xs text-studio-muted">Custom external domain (optional)</Label>
               <Badge className={activeTenant.dnsVerified ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
                 {activeTenant.dnsVerified ? "SSL + CNAME live" : "DNS verification pending"}
               </Badge>
@@ -115,9 +107,7 @@ export function TenancyPage() {
               value={activeTenant.template}
               onValueChange={(value) => value && updateTenant(activeTenant.outletId, { template: value as TenantWebsiteTemplate })}
             >
-              <SelectTrigger aria-label="Website template" className="h-11">
-                <SelectValue />
-              </SelectTrigger>
+              <SelectTrigger aria-label="Website template" className="h-11"><SelectValue /></SelectTrigger>
               <SelectContent className="studio-popover">
                 <SelectItem value="copper-lounge">Copper Lounge (Dark Teal + Copper)</SelectItem>
                 <SelectItem value="dark-esports">Dark Esports (240Hz Arena Grid)</SelectItem>
@@ -127,9 +117,7 @@ export function TenancyPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="tenant-headline" className="text-xs text-studio-muted">
-              Hero headline
-            </Label>
+            <Label htmlFor="tenant-headline" className="text-xs text-studio-muted">Hero headline</Label>
             <Input
               id="tenant-headline"
               value={activeTenant.headline}
@@ -142,7 +130,9 @@ export function TenancyPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-studio-fg">Route bookings &amp; Zoho UPI through Book My Game</p>
-                <p className="text-[11px] text-studio-muted">Uses Zoho OneEscrow payout rules (0.59% or deposit-linked tier)</p>
+                <p className="text-[11px] text-studio-muted">
+                  Uses this venue&apos;s fee &amp; payout schedule — <Link href="/studio/subscription" className="text-studio-lime underline">see Your charges</Link>.
+                </p>
               </div>
               <Switch
                 aria-label="Route payments through Book My Game"
@@ -187,7 +177,7 @@ export function TenancyPage() {
               </div>
               <h3 className="mt-3 font-heading text-base font-bold text-[#F1F5F6]">{activeTenant.headline}</h3>
               <p className="mt-1 text-xs text-[#9FB0B8]">
-                Direct tenant booking site · 0% walk-in commission · Instant station allocation synced to Studio desk.
+                Direct tenant booking site · 0% walk-in commission · Instant station allocation synced to Studio.
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center font-mono text-xs">
                 <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2">
@@ -208,7 +198,7 @@ export function TenancyPage() {
 
           <Panel className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <SectionTitle title="REST API keys & 1-line website embed" detail="Drop into WordPress, Webflow, Wix or custom React sites." />
+              <SectionTitle title="Tenant-scoped API keys & 1-line embed" detail="Drop into WordPress, Webflow, Wix or custom React sites." />
               <KeyRound size={16} className="text-studio-lime" />
             </div>
             <div className="flex flex-wrap gap-2">

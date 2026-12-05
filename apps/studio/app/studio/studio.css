@@ -222,7 +222,7 @@ html[data-studio-theme="light"] {
   white-space: nowrap;
 }
 
-.studio-mobile-menu-trigger { display: none; width: 36px; height: 36px; color: var(--studio-muted); }
+.studio-mobile-menu-trigger { display: none; min-width: 44px; min-height: 44px; color: var(--studio-fg); }
 .studio-mobile-nav { display: none; }
 .studio-mobile-nav-item {
   display: flex;
@@ -283,28 +283,17 @@ html[data-studio-theme="light"] {
   .studio-content .studio-icon-button { min-height: 44px; min-width: 44px; }
 }
 
+@media (max-width: 1023px) {
+  .studio-content { padding-bottom: 92px; }
+}
+
 @media (min-width: 560px) and (max-width: 1023px) {
   .studio-command-station-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .studio-sidebar,
-  .studio-sidebar.is-collapsed { display: block; width: 56px; }
-  .studio-main-column,
-  .studio-main-column.sidebar-collapsed { width: calc(100% - 56px); margin-left: 56px; }
-  .studio-sidebar .studio-sidebar-inner > div:first-child { justify-content: center; padding: 0; }
-  .studio-sidebar .studio-sidebar-inner > div:first-child > button { display: none; }
-  .studio-sidebar .studio-sidebar-inner > div:first-child a { justify-content: center; gap: 0; }
-  .studio-sidebar .studio-sidebar-inner > div:first-child a > span:not(:first-child) { display: none; }
-  .studio-sidebar .studio-sidebar-inner > div:last-child { display: none; }
-  .studio-sidebar .studio-nav-label { display: none; }
-  .studio-sidebar .studio-nav-item { min-height: 40px; justify-content: center; padding: 0; }
-  .studio-sidebar .studio-nav-item > span:not(.studio-nav-icon) { display: none; }
-  .studio-sidebar-scroll { height: calc(100dvh - 65px) !important; padding: 10px 6px; }
   .studio-topbar { height: 64px; gap: 12px; padding: 0 16px; }
   .studio-context-bar { min-height: 40px; padding: 0 16px; }
-  .studio-content { min-height: calc(100dvh - 104px); padding: 20px 16px 32px; }
+  .studio-content { min-height: calc(100dvh - 104px); padding: 20px 16px 92px; }
   .studio-role-preview { min-height: 26px; padding: 0 10px; font-size: 12px; }
-  .studio-toast { right: 20px; bottom: 20px; left: auto; justify-content: flex-start; }
-  .studio-mobile-menu-trigger,
-  .studio-mobile-nav { display: none; }
+  .studio-toast { right: 20px; bottom: 76px; left: auto; justify-content: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

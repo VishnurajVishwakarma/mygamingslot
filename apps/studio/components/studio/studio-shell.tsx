@@ -30,7 +30,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nexus/ui/components/ui/select";
 import { Separator } from "@nexus/ui/components/ui/separator";
 import { cn } from "@nexus/ui/lib/utils";
-import { DEMO_NOW, MOBILE_MODULES, ORGANIZATIONS, ROLE_LABELS, STUDIO_MODULES, moduleById, moduleHref, type StudioModule, type StudioRole } from "@/lib/studio-data";
+import { MOBILE_MODULES, ORGANIZATIONS, ROLE_LABELS, STUDIO_MODULES, STUDIO_SHORTCUTS, moduleById, moduleHref, type StudioModule, type StudioRole } from "@/lib/studio-data";
 import { useStudioStore } from "@/lib/studio-store";
 
 const roleOptions: StudioRole[] = ["owner", "admin", "manager", "receptionist", "cashier"];
@@ -46,7 +46,7 @@ function StudioBrand({ compact = false }: { compact?: boolean }) {
           <span className="block truncate font-heading text-sm font-semibold tracking-[-0.02em] text-studio-fg">
             mygamingslot<span className="text-studio-lime">.</span> Studio
           </span>
-          <span className="block truncate text-xs text-studio-muted">Operations</span>
+          <span className="block truncate text-xs text-studio-muted">Café desk</span>
         </span>
       ) : (
         <span className="sr-only">mygamingslot Studio overview</span>
@@ -58,17 +58,19 @@ function StudioBrand({ compact = false }: { compact?: boolean }) {
 function NavigationGroup({
   group,
   items,
+  shortcuts,
   pathname,
   collapsed,
   closeMobile,
 }: {
   group: string;
   items: StudioModule[];
+  shortcuts?: typeof STUDIO_SHORTCUTS;
   pathname: string;
   collapsed?: boolean;
   closeMobile?: () => void;
 }) {
-  if (!items.length) return null;
+  if (!items.length && !shortcuts?.length) return null;
   return (
     <div className="studio-nav-group">
       {!collapsed ? <p className="studio-nav-label">{group}</p> : <Separator className="my-2 bg-studio-border" />}
@@ -96,6 +98,19 @@ function NavigationGroup({
             </li>
           );
         })}
+        {shortcuts?.map(({ key, label, href, icon: Icon }) => (
+          <li key={key}>
+            <Link
+              href={href}
+              onClick={closeMobile}
+              title={collapsed ? label : undefined}
+              className={cn("studio-nav-item", collapsed && "is-collapsed")}
+            >
+              <span className="studio-nav-icon"><Icon size={16} strokeWidth={1.75} /></span>
+              {!collapsed ? <span className="min-w-0 flex-1 truncate">{label}</span> : null}
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -107,9 +122,11 @@ function Sidebar({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?
   const collapsed = useStudioStore((state) => state.sidebarCollapsed);
   const groups = useMemo(() => {
     const visible = STUDIO_MODULES.filter((module) => module.roles.includes(role));
+    const visibleShortcuts = STUDIO_SHORTCUTS.filter((shortcut) => shortcut.roles.includes(role));
     return [...new Set(STUDIO_MODULES.map((item) => item.group))].map((group) => ({
       group,
       items: visible.filter((item) => item.group === group),
+      shortcuts: visibleShortcuts.filter((shortcut) => shortcut.group === group),
     }));
   }, [role]);
 
@@ -138,8 +155,8 @@ function Sidebar({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?
       ) : null}
       <ScrollArea className="studio-sidebar-scroll h-[calc(100dvh-100px)]">
         <nav aria-label="Studio modules" className="space-y-2.5">
-          {groups.map(({ group, items }) => (
-            <NavigationGroup key={group} group={group} items={items} pathname={pathname} collapsed={collapsed && !mobile} closeMobile={onNavigate} />
+          {groups.map(({ group, items, shortcuts }) => (
+            <NavigationGroup key={group} group={group} items={items} shortcuts={shortcuts} pathname={pathname} collapsed={collapsed && !mobile} closeMobile={onNavigate} />
           ))}
         </nav>
       </ScrollArea>
@@ -334,7 +351,7 @@ function AccountMenu() {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator className="bg-studio-border" />
-        <DropdownMenuItem render={<Link href="/studio/settings" />} className="gap-2 text-xs"><Settings2 size={14} strokeWidth={1.75} /> Organization settings</DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/studio/settings" />} className="gap-2 text-xs"><Settings2 size={14} strokeWidth={1.75} /> Café settings</DropdownMenuItem>
         <DropdownMenuItem render={<Link href={customerOrigin} />} className="gap-2 text-xs"><LogOut size={14} strokeWidth={1.75} /> Customer app</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -359,6 +376,13 @@ function MobileNavigation() {
   const pathname = usePathname();
   const role = useStudioStore((state) => state.role);
   const modules = MOBILE_MODULES.map((id) => moduleById(id)!).filter((module) => module.roles.includes(role));
+  const labelMap: Record<string, string> = {
+    overview: "Today",
+    command: "Live",
+    bookings: "Bookings",
+    pos: "Counter",
+    finance: "Money",
+  };
   return (
     <nav aria-label="Quick Studio navigation" className="studio-mobile-nav">
       <ul className="mx-auto grid max-w-lg gap-1 px-2" style={{ gridTemplateColumns: `repeat(${modules.length}, minmax(0, 1fr))` }}>
@@ -370,7 +394,7 @@ function MobileNavigation() {
             <li key={id}>
               <Link href={moduleHref(id)} aria-current={active ? "page" : undefined} className={cn("studio-mobile-nav-item", active && "is-active")}>
                 <Icon size={16} strokeWidth={1.75} />
-                <span>{id === "overview" ? "Home" : id === "command" ? "Live" : id === "bookings" ? "Bookings" : id === "pos" ? "POS" : "Cash"}</span>
+                <span>{labelMap[id] ?? module.label}</span>
               </Link>
             </li>
           );
@@ -398,6 +422,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const theme = useStudioStore((state) => state.theme);
   const organizationId = useStudioStore((state) => state.organizationId);
   const outletId = useStudioStore((state) => state.outletId);
+  const currentDateIso = useStudioStore((state) => state.currentDateIso);
   const outlets = useStudioStore((state) => state.outlets);
   const role = useStudioStore((state) => state.role);
   const activeModule = pathname === "/studio" ? moduleById("overview") : moduleById(pathname.split("/")[2] ?? "");
@@ -445,8 +470,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 <span className="size-1.5 rounded-full bg-studio-violet" />
                 {ROLE_LABELS[role]} <span className="hidden sm:inline">· demo</span>
               </span>
-              <span className="hidden font-mono text-xs text-studio-muted lg:inline">
-                {new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "2-digit", month: "short" }).format(new Date(DEMO_NOW))}
+              <span className="font-mono text-xs text-studio-muted">
+                {new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "2-digit", month: "short" }).format(new Date(currentDateIso))}
               </span>
             </div>
           </div>

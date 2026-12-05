@@ -1,41 +1,48 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Activity, Banknote, Check, CircleDollarSign, Clock3, Download, Eye, FileClock, FileSpreadsheet, MessageCircle, ShieldCheck, TrendingUp, UsersRound, Zap } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  Check,
+  CircleDollarSign,
+  Download,
+  Eye,
+  FileClock,
+  FileSpreadsheet,
+  MessageCircle,
+  ShieldAlert,
+  TrendingUp,
+  UsersRound,
+  Zap,
+} from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
-import { Input } from "@nexus/ui/components/ui/input";
-import { Label } from "@nexus/ui/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@nexus/ui/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@nexus/ui/components/ui/tabs";
 import { CurrencyText, DataTable, MetricCard, PageHeader, Panel, SectionTitle, StatusPill } from "@/components/studio/studio-ui";
 import { DAILY_ANALYTICS, DEMO_NOW, formatClock, formatINR, methodLabel, transactionTypeLabel, type Transaction } from "@/lib/studio-data";
+import { COMMERCIAL_DEPOSIT_TIERS, computeNextPayoutLabel, type PayoutStatementLine } from "@/lib/studio-demo-data";
 import { useStudioStore } from "@/lib/studio-store";
 import { cn } from "@nexus/ui/lib/utils";
 
 const revenueConfig = { revenue: { label: "Revenue", color: "var(--primary)" } };
 const occupancyConfig = { occupancy: { label: "Occupancy", color: "var(--secondary)" } };
-const payMixConfig = { cash: { label: "Cash", color: "var(--primary)" }, upi: { label: "Manual UPI", color: "var(--secondary)" }, online: { label: "Online", color: "var(--chart-2)" }, split: { label: "Split", color: "var(--chart-4)" } };
-
-const outletCompare = [
-  { outlet: "Bandra Arena", revenuePaise: 2_914_000, occupancy: 94, sessions: 164, growth: 12.8 },
-  { outlet: "Andheri Station", revenuePaise: 2_487_000, occupancy: 82, sessions: 142, growth: 8.4 },
-  { outlet: "Pune Central", revenuePaise: 1_846_000, occupancy: 71, sessions: 108, growth: 5.2 },
-];
+const payMixConfig = { cash: { label: "Cash", color: "var(--primary)" }, upi: { label: "Manual UPI", color: "var(--secondary)" }, online: { label: "Online Zoho UPI", color: "var(--chart-2)" }, split: { label: "Split", color: "var(--chart-4)" } };
 
 export function AnalyticsPage() {
   const idleHours = useStudioStore((state) => state.idleHours);
   const sendIdleOffer = useStudioStore((state) => state.sendIdleHourOffer);
-  const powerCostPaise = useStudioStore((state) => state.powerCostPerHourPaise);
-  const setPowerCost = useStudioStore((state) => state.setPowerCostPerHour);
 
   const [period, setPeriod] = useState("7d");
   const [metric, setMetric] = useState("revenue");
-  const [outlet, setOutlet] = useState("all");
 
   const data = useMemo(
     () =>
@@ -49,51 +56,32 @@ export function AnalyticsPage() {
           })),
     [period],
   );
-  const current = outlet === "all" ? outletCompare : outletCompare.filter((item) => item.outlet === outlet);
-
-  const stationProfitRows = [
-    { zone: "PC 240Hz Bay (9 rigs)", ratePaise: 15000, occupiedHrsMonth: 210, allocatedFixedPaise: 950000 },
-    { zone: "PS5 Lounge (3 booths)", ratePaise: 22000, occupiedHrsMonth: 195, allocatedFixedPaise: 850000 },
-    { zone: "VR Room (2 pods)", ratePaise: 28000, occupiedHrsMonth: 115, allocatedFixedPaise: 700000 },
-  ];
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Profit, idle hours & Month-1 proof"
-        description="Fill empty afternoon windows with 1-tap WhatsApp offers, model true station profit after ₹2–5/hr power & AC, and prove Book My Game ROI."
-        eyebrow="Performance & Empty-Hour Fill · Priority 01"
+        title="Idle hours & profit proof"
+        description="Turn empty weekday hours into paid seats via 1-tap WhatsApp offers and verify Month-1 ROI."
+        eyebrow="Grow · Priority 01"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={outlet} onValueChange={(value) => value && setOutlet(value)}>
-              <SelectTrigger aria-label="Analytics outlet" className="studio-select-trigger h-11 min-w-[155px] border-studio-border bg-studio-surface sm:h-9">
-                <SelectValue>{outlet === "all" ? "All outlets" : outlet}</SelectValue>
-              </SelectTrigger>
-              <SelectContent className="studio-popover">
-                <SelectItem value="all">All outlets</SelectItem>
-                {outletCompare.map((item) => (
-                  <SelectItem key={item.outlet} value={item.outlet}>
-                    {item.outlet}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Button nativeButton={false} render={<Link href="/studio/whatsapp" />} className="studio-primary-button min-h-11 gap-2 text-xs sm:min-h-9">
+            <MessageCircle size={14} /> WhatsApp setup path
+          </Button>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard label="Gross revenue" value={formatINR(current.reduce((sum, item) => sum + item.revenuePaise, 0))} detail="Current period · all active outlets" change="+9.7%" icon={CircleDollarSign} />
-        <MetricCard label="Average occupancy" value={`${Math.round(current.reduce((sum, item) => sum + item.occupancy, 0) / Math.max(current.length, 1))}%`} detail="Peak hour average" change="+5.3%" accent="violet" icon={Activity} />
-        <MetricCard label="Player sessions" value={String(current.reduce((sum, item) => sum + item.sessions, 0))} detail="Walk-in ₹0 + online UPI" change="+11.2%" accent="cyan" icon={UsersRound} />
-        <MetricCard label="Month-1 extra gain" value={formatINR(4_650_000)} detail="Extra off-peak fills + saved commissions" change="112 idle hrs filled" accent="warning" icon={TrendingUp} />
+        <MetricCard label="Month-1 extra gain" value={formatINR(4_650_000)} detail="Extra off-peak fills + saved fees" change="112 idle hrs filled" icon={TrendingUp} />
+        <MetricCard label="Idle-hours sample gross" value={formatINR(7_247_000)} detail="7-day network benchmark window" change="+9.7%" accent="violet" icon={CircleDollarSign} />
+        <MetricCard label="Average occupancy" value="82%" detail="Across slow & peak hours" change="+5.3%" accent="cyan" icon={Activity} />
+        <MetricCard label="Repeat players" value="414" detail="Completed & live this week" change="+11.2%" accent="warning" icon={UsersRound} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <SectionTitle title="Idle-hour alerts & one-tap WhatsApp offers" detail="Empty afternoon seats pay rent anyway — fill them at marginal power cost." />
-            <Badge className="studio-badge studio-badge-lime">Priority 01</Badge>
+            <SectionTitle title="Idle-hour alerts & 1-tap WhatsApp offers" detail="Empty afternoon seats pay rent anyway — fill them with local regulars." />
+            <Badge className="studio-badge studio-badge-lime">Step 6 of Grow</Badge>
           </div>
           <div className="space-y-3">
             {idleHours.map((slot) => (
@@ -105,7 +93,7 @@ export function AnalyticsPage() {
                       {slot.emptyStations} empty rigs · {slot.utilizationPct}% utilized · {slot.eligibleRegulars} opted-in regulars
                     </p>
                   </div>
-                  <Badge className="studio-badge studio-badge-warning font-mono">{slot.suggestedDiscountPct}% off suggested</Badge>
+                  <Badge className="studio-badge studio-badge-warning font-mono">{slot.suggestedDiscountPct}% off</Badge>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-studio-border/80 pt-3">
                   <span className="font-mono text-xs text-studio-muted">
@@ -118,7 +106,7 @@ export function AnalyticsPage() {
                     className={slot.offered ? "studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9" : "studio-primary-button min-h-11 gap-1.5 text-xs sm:min-h-9"}
                   >
                     <MessageCircle size={13} />
-                    {slot.offered ? "WhatsApp offer sent" : `Send ${slot.suggestedDiscountPct}% offer to ${slot.eligibleRegulars} regulars`}
+                    {slot.offered ? "WhatsApp offer sent" : `Send ${slot.suggestedDiscountPct}% offer`}
                   </Button>
                 </div>
               </div>
@@ -126,59 +114,43 @@ export function AnalyticsPage() {
           </div>
         </Panel>
 
-        <Panel>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <SectionTitle title="True profit per station (electricity & AC)" detail="Power & AC averages ₹2–₹5/hr — rent and staff stay fixed whether a rig sits empty or plays." />
-            <Zap size={16} className="text-studio-lime" />
-          </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-border bg-studio-bg/60 p-3">
-            <div>
-              <Label htmlFor="power-rate" className="text-xs font-medium text-studio-fg">Power + AC cost per rig-hour (₹)</Label>
-              <p className="text-[11px] text-studio-muted">Typical Mumbai commercial rate: ₹2 – ₹5/hr per running seat</p>
+        <Panel className="flex flex-col justify-between">
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <SectionTitle title="True profit per station (electricity & AC)" detail="Power & AC is only ~₹2–5/hr; rent & staff dominate." />
+              <Badge className="studio-badge studio-badge-cyan">Later phase</Badge>
             </div>
-            <Input
-              id="power-rate"
-              type="number"
-              min={2}
-              max={15}
-              step={1}
-              value={Math.round(powerCostPaise / 100)}
-              onChange={(e) => setPowerCost(Math.max(1, Math.min(20, Number(e.target.value) || 4)) * 100)}
-              className="h-11 w-24 font-mono text-sm"
-            />
-          </div>
-          <div className="space-y-2">
-            {stationProfitRows.map((row) => {
-              const gross = row.ratePaise * row.occupiedHrsMonth;
-              const power = powerCostPaise * row.occupiedHrsMonth;
-              const netContribution = gross - power - row.allocatedFixedPaise;
-              return (
-                <div key={row.zone} className="rounded-lg border border-studio-border bg-studio-bg/50 px-3.5 py-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-studio-fg">{row.zone}</span>
-                    <CurrencyText amountPaise={netContribution} className="font-semibold text-studio-success" />
-                  </div>
-                  <p className="mt-1 font-mono text-[11px] text-studio-muted">
-                    Gross {formatINR(gross)} − Power/AC {formatINR(power)} ({formatINR(powerCostPaise)}/hr) − Rent/Staff share {formatINR(row.allocatedFixedPaise)}
-                  </p>
-                </div>
-              );
-            })}
+            <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-4 text-xs leading-6 text-studio-muted">
+              <div className="flex items-start gap-2.5">
+                <Zap size={16} className="mt-0.5 shrink-0 text-studio-lime" />
+                <p>
+                  <strong className="text-studio-fg">Why it sits in a later phase:</strong> running a gaming PC + AC consumes roughly{" "}
+                  <strong className="font-mono text-studio-fg">₹2–₹5 per hour</strong>, while monthly shop rent and desk staff remain fixed whether a seat is empty or full. Filling empty afternoon seats drops straight to your bottom line.
+                </p>
+              </div>
+              <p className="mt-3 border-t border-studio-border/80 pt-3">
+                For today&apos;s cash drawer close, open khata, GST export and Zoho payouts, open{" "}
+                <Link href="/studio/finance" className="font-semibold text-studio-lime underline-offset-4 hover:underline">
+                  My statement →
+                </Link>
+                .
+              </p>
+            </div>
           </div>
         </Panel>
       </div>
 
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-3">
-          <SectionTitle title="Month-one proof report" detail="Side-by-side ROI summary ready to show sceptical partners or co-founders." />
-          <Badge className="studio-badge studio-badge-cyan">Bandra Arena · Day 1 to Day 30</Badge>
+          <SectionTitle title="Month-one proof report" detail="Measured lift across the first 30 days at Bandra Arena." />
+          <Badge className="studio-badge studio-badge-lime">Month-one proof</Badge>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["Off-peak seats filled", "+112 hours", "Via 2–5 PM WhatsApp blasts"],
-            ["Extra gross from fills", formatINR(1_232_000), "At only ~₹4/hr power cost"],
-            ["Commission saved vs 15% OTAs", formatINR(3_418_000), "₹0 walk-in · 0.59% / 0.35% online"],
-            ["Recovered leaks & no-shows", formatINR(580_000), "Manual overrides & UTR tracking"],
+            ["Off-peak hours filled", "+112 hrs", "Via 2–5 PM WhatsApp blasts"],
+            ["Month-1 extra gain", formatINR(4_650_000), "Net incremental proof target"],
+            ["Walk-in platform fee", "₹0.00", "100% of walk-ins belong to café"],
+            ["Recovered exceptions", formatINR(580_000), "Caught via Staff leak flags"],
           ].map(([label, metricVal, sub]) => (
             <div key={String(label)} className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
               <p className="text-xs text-studio-muted">{label}</p>
@@ -192,7 +164,7 @@ export function AnalyticsPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,.75fr)]">
         <Panel padding={false}>
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-1 sm:px-5 sm:pt-5">
-            <SectionTitle title={metric === "revenue" ? "Revenue trend" : metric === "occupancy" ? "Occupancy trend" : "Session trend"} detail="Compare venue performance over time" />
+            <SectionTitle title={metric === "revenue" ? "Revenue trend" : metric === "occupancy" ? "Occupancy trend" : "Sessions trend"} detail="Window: current 7 vs 30 days" />
             <div className="flex flex-wrap items-center gap-2">
               <Tabs value={metric} onValueChange={setMetric}>
                 <TabsList className="studio-tabs">
@@ -242,7 +214,7 @@ export function AnalyticsPage() {
         </Panel>
 
         <Panel>
-          <SectionTitle title="Peak heatmap summary" detail="Average occupancy across key dayparts" />
+          <SectionTitle title="Peak heatmap summary" detail="Average occupancy across hours" />
           <div className="space-y-4 pt-3">
             {[
               ["10 AM", 24],
@@ -274,10 +246,27 @@ export function FinancePage() {
   const transactions = useStudioStore((state) => state.transactions);
   const register = useStudioStore((state) => state.register);
   const commercial = useStudioStore((state) => state.commercialConfig);
+  const khataAccounts = useStudioStore((state) => state.khataAccounts);
+  const cashLeakFlags = useStudioStore((state) => state.cashLeakFlags);
+  const enabledAddons = useStudioStore((state) => state.enabledAddons);
+  const addonPricesPaise = useStudioStore((state) => state.addonPricesPaise);
+  const payoutStatements = useStudioStore((state) => state.payoutStatements);
+  const currentDateIso = useStudioStore((state) => state.currentDateIso);
+  const markTransactionSettled = useStudioStore((state) => state.markTransactionSettled);
   const setToast = useStudioStore((state) => state.setToast);
 
-  const [reconciled, setReconciled] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const liveToday = new Date(currentDateIso);
+  const todayLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(liveToday);
+  const nextPayoutDate = computeNextPayoutLabel(liveToday, commercial.payoutFrequency);
+
+  const openKhata = khataAccounts.filter((acct) => acct.balancePaise > 0);
+  const openKhataTotalPaise = openKhata.reduce((sum, acct) => sum + acct.balancePaise, 0);
+
+  const pendingItems = transactions.filter((item) => item.status === "pending");
+  const pendingTotalPaise = pendingItems.reduce((sum, item) => sum + item.amountPaise, 0);
+
+  const unreviewedLeaks = cashLeakFlags.filter((flag) => flag.status === "flagged");
+  const unreviewedLeaksTotalPaise = unreviewedLeaks.reduce((sum, flag) => sum + flag.impactPaise, 0);
 
   const settled = transactions.filter((item) => item.status === "settled");
   const totals = settled.reduce(
@@ -292,22 +281,42 @@ export function FinancePage() {
     { cash: 0, upi: 0, online: 0, split: 0, total: 0 },
   );
 
-  // Payout statement sample math for weekly/monthly online Zoho UPI volume
-  const onlineGrossPaise = Math.max(totals.online, 8450000); // ₹84,500 sample weekly Zoho UPI volume
-  const activePlatformBps = commercial.depositPaise > 0 ? commercial.discountedPlatformBps : commercial.standardPlatformBps;
-  const platformFeePaise = Math.round((onlineGrossPaise * activePlatformBps) / 10000);
-  const zohoUpiFeePaise = Math.round((onlineGrossPaise * commercial.zohoUpiBps) / 10000);
-  const netOnlinePayoutPaise = onlineGrossPaise - platformFeePaise - zohoUpiFeePaise;
+  // Selected statement: reflects live deposit tier rates if owner changed them, defaulting to ₹84,500 gross / 0.35% / ₹295.75 / ₹498.55 / ₹83,705.70
+  const selectedTier = COMMERCIAL_DEPOSIT_TIERS[commercial.depositTier];
+  const basePayout: PayoutStatementLine = payoutStatements[0] ?? {
+    id: "PO-2026-W49",
+    windowLabel: "Current payout cycle (owed to café)",
+    settledDate: nextPayoutDate,
+    grossOnlinePaise: 8_450_000,
+    platformSharePaise: 29_575,
+    platformShareRateLabel: "0.35%",
+    gatewayFeePaise: 49_855,
+    gatewayDetailLabel: "Payout to your bank · Zoho, at cost",
+    netPayoutPaise: 8_370_570,
+    status: "owed",
+  };
+  const livePlatformSharePaise = Math.round((basePayout.grossOnlinePaise * selectedTier.platformBps) / 10000);
+  const liveNetPayoutPaise = basePayout.grossOnlinePaise - livePlatformSharePaise - basePayout.gatewayFeePaise;
+  const activeStatement: PayoutStatementLine = {
+    ...basePayout,
+    settledDate: nextPayoutDate,
+    platformSharePaise: livePlatformSharePaise,
+    platformShareRateLabel: `${(selectedTier.platformBps / 100).toFixed(2)}%`,
+    netPayoutPaise: liveNetPayoutPaise,
+  };
+
+  const addonMonthlyPaise = enabledAddons.reduce((sum, id) => sum + (id === "whatsapp" ? 0 : (addonPricesPaise[id] ?? 0)), 0);
+  const totalPlatformChargesPaise = livePlatformSharePaise + addonMonthlyPaise;
 
   const mixData = [
     { key: "cash", name: "Cash", value: totals.cash },
     { key: "upi", name: "Manual UPI", value: totals.upi },
-    { key: "online", name: "Online UPI", value: totals.online },
+    { key: "online", name: "Online Zoho UPI", value: totals.online },
     { key: "split", name: "Split", value: totals.split },
   ].filter((item) => item.value > 0);
 
   function triggerExport(format: "csv" | "json") {
-    const header = "TransactionID,Customer,Source,Method,AmountINR,GST18INR,Reference,Status";
+    const header = "BillID,Customer,Source,PaymentMethod,AmountINR,GST18INR,Reference,Status";
     const rows = transactions.map((tx) => {
       const gst = Math.round((tx.amountPaise * 18) / 118) / 100;
       return `${tx.id},"${tx.customer}",${tx.kind},${tx.method},${(tx.amountPaise / 100).toFixed(2)},${gst.toFixed(2)},${tx.reference},${tx.status}`;
@@ -317,15 +326,19 @@ export function FinancePage() {
         ? [header, ...rows].join("\n")
         : JSON.stringify(
             {
-              sacCode: "9996",
-              gstRatePercent: 18,
+              sacLabel: "GST service code (SAC 9996)",
+              taxNote: "Tax deducted on online payouts (194-O / TCS)",
+              statementDate: todayLabel,
+              todayRevenueINR: 29140,
+              settledSampleBillsINR: totals.total / 100,
               payoutFrequency: commercial.payoutFrequency,
-              walkInCommissionINR: 0,
-              onlinePayoutSummary: {
-                grossOnlineINR: onlineGrossPaise / 100,
-                platformFeeINR: platformFeePaise / 100,
-                zohoUpiFeeINR: zohoUpiFeePaise / 100,
-                netPayoutINR: netOnlinePayoutPaise / 100,
+              walkInFeeINR: 0,
+              payoutOwedSummary: {
+                grossOnlineINR: activeStatement.grossOnlinePaise / 100,
+                bookMyGameShareINR: activeStatement.platformSharePaise / 100,
+                gatewayFeeINR: activeStatement.gatewayFeePaise / 100,
+                netPayoutINR: activeStatement.netPayoutPaise / 100,
+                nextPayoutDate,
               },
               transactions,
             },
@@ -336,7 +349,7 @@ export function FinancePage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `bandra-arena-gst-export.${format}`;
+    link.download = `bandra-arena-my-statement-${todayLabel.replace(/\s+/g, "-")}.${format}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -345,95 +358,310 @@ export function FinancePage() {
   }
 
   const columns: ColumnDef<Transaction, unknown>[] = [
-    { accessorKey: "id", header: "Transaction", cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.id}</span> },
+    {
+      accessorKey: "id",
+      header: "Bill",
+      cell: ({ row }) => (
+        <div>
+          <span className="font-mono text-xs font-semibold">{row.original.id}</span>
+          {row.original.sessionId ? (
+            <Link href="/studio/sessions" className="mt-0.5 block font-mono text-[11px] text-studio-cyan hover:underline">
+              Session {row.original.sessionId}
+            </Link>
+          ) : null}
+        </div>
+      ),
+    },
     { accessorKey: "customer", header: "Customer", cell: ({ row }) => <span className="font-medium">{row.original.customer}</span> },
     { accessorKey: "kind", header: "Source", cell: ({ row }) => <span className="text-studio-muted">{transactionTypeLabel[row.original.kind]}</span> },
-    { accessorKey: "method", header: "Tender", cell: ({ row }) => <span className="text-studio-muted">{methodLabel[row.original.method]}</span> },
+    { accessorKey: "method", header: "Payment method", cell: ({ row }) => <span className="text-studio-muted">{methodLabel[row.original.method]}</span> },
     { accessorKey: "amountPaise", header: "Amount", cell: ({ row }) => <CurrencyText amountPaise={row.original.amountPaise} className="font-semibold" /> },
-    { accessorKey: "reference", header: "Reference", cell: ({ row }) => <span className="font-mono text-xs text-studio-muted">{row.original.reference}</span> },
-    { accessorKey: "status", header: "Settlement", cell: ({ row }) => <StatusPill status={row.original.status} /> },
+    { accessorKey: "reference", header: "UPI reference / Ref", cell: ({ row }) => <span className="font-mono text-xs text-studio-muted">{row.original.reference}</span> },
+    { accessorKey: "status", header: "Status", cell: ({ row }) => <StatusPill status={row.original.status} /> },
+    {
+      id: "action",
+      header: "Trace",
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.status === "pending" ? (
+          <Button size="xs" onClick={() => markTransactionSettled(row.original.id)} className="studio-primary-button min-h-8 px-2.5 text-xs">
+            Collect payment
+          </Button>
+        ) : row.original.bookingId ? (
+          <Link href="/studio/bookings" className="font-mono text-xs text-studio-lime hover:underline">
+            Booking {row.original.bookingId}
+          </Link>
+        ) : (
+          <Link href="/studio/command" className="font-mono text-xs text-studio-muted hover:text-studio-fg">
+            Live floor
+          </Link>
+        ),
+    },
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
-        title="Clear payout statement & GST export"
-        description="Line-by-line Zoho UPI payout math with ₹0 walk-in fees and 1-click GST / CA export."
-        eyebrow="Priorities 06 & 07"
+        title="My statement"
+        description={`Single account screen for Bandra Arena (${todayLabel}) — today's action, platform charges totalled, payouts Book My Game owes you, khata, day close & GST export.`}
+        eyebrow={`My money · ${todayLabel}`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => triggerExport("json")} className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
               <Download size={13} /> Accounting JSON
             </Button>
             <Button onClick={() => triggerExport("csv")} className="studio-primary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
-              <FileSpreadsheet size={13} /> 1-click GST CSV export
+              <FileSpreadsheet size={13} /> Export GST (CSV)
             </Button>
           </div>
         }
       />
 
-      <Panel>
+      {/* 1. Today's action FIRST */}
+      <Panel className="border-studio-lime/25">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <SectionTitle
-            title="Clear venue payout statement (Zoho OneEscrow)"
-            detail={`Payout cadence: ${commercial.payoutFrequency} · Security deposit: ${formatINR(commercial.depositPaise)} (100% refundable)`}
+            title="Today's action (what to collect or settle today)"
+            detail="Finish open khata, pending collections, staff leak flags and close shift from here."
           />
-          <Badge className="studio-badge studio-badge-lime font-mono">₹0 walk-in fee</Badge>
+          <Badge className="studio-badge studio-badge-warning font-mono">{todayLabel}</Badge>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-4 font-mono text-xs">
-            <div className="flex justify-between gap-3">
-              <span className="text-studio-muted">Gross online bookings (Zoho UPI)</span>
-              <span className="font-semibold text-studio-fg">{formatINR(onlineGrossPaise)}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-studio-muted">
-                Book My Game share ({(activePlatformBps / 100).toFixed(2)}% {commercial.depositPaise > 0 ? "deposit tier" : "0.50% + 18% GST"})
-              </span>
-              <span className="text-studio-warning">− {formatINR(platformFeePaise)}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-studio-muted">Zoho UPI gateway fee (~{(commercial.zohoUpiBps / 100).toFixed(2)}% at cost)</span>
-              <span className="text-studio-warning">− {formatINR(zohoUpiFeePaise)}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-studio-muted">Gamer convenience fee (₹5 paid by player)</span>
-              <span className="text-studio-success">₹0.00 deducted</span>
-            </div>
-            <div className="flex justify-between gap-3 border-t border-studio-border pt-2.5 text-sm font-semibold text-studio-lime">
-              <span>Net settled to café bank</span>
-              <span>{formatINR(netOnlinePayoutPaise)}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-xl border border-studio-border bg-studio-bg/60 p-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex flex-col justify-between rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
             <div>
-              <p className="font-heading text-sm font-semibold text-studio-fg">GST &amp; Walk-in breakdown (SAC 9996)</p>
-              <p className="mt-1 text-xs leading-5 text-studio-muted">
-                Walk-in counter &amp; POS collections ({formatINR(totals.cash + totals.upi + totals.split)} this sample window) incur{" "}
-                <strong className="text-studio-fg">₹0 platform fee</strong>. Export clean GST invoice &amp; SAC summaries for your CA in one click.
+              <p className="text-xs text-studio-muted">Open khata receivables</p>
+              <CurrencyText amountPaise={openKhataTotalPaise} className="mt-1 block font-heading text-xl font-semibold text-studio-fg" />
+              <p className="mt-1 text-xs text-studio-muted">
+                {openKhata.map((k) => `${k.customer} (${formatINR(k.balancePaise)})`).join(" · ") || "All tabs clear"}
               </p>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-studio-border pt-3 text-xs">
-              <span className="font-mono text-studio-muted">Section 52 TCS / 194-O summary ready</span>
-              <Button variant="outline" onClick={() => setConfirm(true)} disabled={reconciled} className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
-                <Check size={13} /> {reconciled ? "Batch verified" : "Verify batch"}
-              </Button>
+            <Button nativeButton={false} render={<Link href="/studio/pos#running-tabs" />} variant="outline" className="studio-secondary-button mt-3 min-h-11 justify-between text-xs sm:min-h-9">
+              <span>Collect khata tabs</span>
+              <ArrowRight size={13} />
+            </Button>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <div>
+              <p className="text-xs text-studio-muted">Pending bill settlement</p>
+              <CurrencyText amountPaise={pendingTotalPaise} className="mt-1 block font-heading text-xl font-semibold text-studio-warning" />
+              <p className="mt-1 text-xs text-studio-muted">
+                {pendingItems.length} item(s) awaiting collection
+              </p>
             </div>
+            {pendingItems[0] ? (
+              <Button type="button" variant="outline" onClick={() => markTransactionSettled(pendingItems[0].id)} className="studio-secondary-button mt-3 min-h-11 justify-between text-xs sm:min-h-9">
+                <span>Collect {formatINR(pendingItems[0].amountPaise)} now</span>
+                <Check size={13} />
+              </Button>
+            ) : (
+              <span className="mt-3 text-xs text-studio-success">All counter bills settled</span>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <div>
+              <p className="text-xs text-studio-muted">Unreviewed staff leak flags</p>
+              <CurrencyText amountPaise={unreviewedLeaksTotalPaise} className="mt-1 block font-heading text-xl font-semibold text-studio-warning" />
+              <p className="mt-1 text-xs text-studio-muted">{unreviewedLeaks.length} unreviewed flags across {cashLeakFlags.length} rows</p>
+            </div>
+            <Button nativeButton={false} render={<Link href="/studio/cash#staff-leak-flags" />} variant="outline" className="studio-secondary-button mt-3 min-h-11 justify-between text-xs sm:min-h-9">
+              <span>Inspect Staff leak flags</span>
+              <ShieldAlert size={13} />
+            </Button>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <div>
+              <p className="text-xs text-studio-muted">Day close &amp; cash drawer</p>
+              <CurrencyText amountPaise={register.expectedCashPaise} className="mt-1 block font-heading text-xl font-semibold text-studio-lime" />
+              <p className="mt-1 font-mono text-xs text-studio-muted">Opening float {formatINR(register.openingCashPaise)} · Expected {formatINR(register.expectedCashPaise)}</p>
+            </div>
+            <Button nativeButton={false} render={<Link href="/studio/cash" />} variant="outline" className="studio-secondary-button mt-3 min-h-11 justify-between text-xs sm:min-h-9">
+              <span>Close shift</span>
+              <ArrowRight size={13} />
+            </Button>
           </div>
         </div>
       </Panel>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard label="Settled sample volume" value={formatINR(totals.total)} detail={`${settled.length} settled items`} change="+8.6%" icon={CircleDollarSign} />
-        <MetricCard label="Cash drawer" value={formatINR(register.expectedCashPaise)} detail="Expected register float" accent="violet" icon={Banknote} />
-        <MetricCard label="Pending settlement" value={formatINR(transactions.filter((item) => item.status === "pending").reduce((sum, item) => sum + item.amountPaise, 0))} detail="Manual follow-up" accent="warning" icon={Clock3} />
-        <MetricCard label="Reconciliation" value={reconciled ? "Balanced" : "Review"} detail={register.lastVariancePaise === null ? "Open shift" : `Variance ${formatINR(register.lastVariancePaise)}`} accent={reconciled ? "lime" : "cyan"} icon={ShieldCheck} />
+      {/* 2. Dated Earnings Total + All Platform Charges Totalled in One Place */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <SectionTitle title={`Dated earnings (${todayLabel})`} detail="Agrees with Today screen; every window labelled plainly." />
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+              <p className="text-xs text-studio-muted">Today&apos;s earnings (window: Today)</p>
+              <CurrencyText amountPaise={2_914_000} className="mt-1 block font-heading text-2xl font-semibold text-studio-lime" />
+              <p className="mt-1 text-[11px] text-studio-muted">Matches net revenue today on Today</p>
+            </div>
+            <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+              <p className="text-xs text-studio-muted">These {settled.length} settled bills</p>
+              <CurrencyText amountPaise={totals.total} className="mt-1 block font-heading text-2xl font-semibold text-studio-fg" />
+              <p className="mt-1 text-[11px] text-studio-muted">Sample drawer &amp; UPI bills below</p>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel>
+          <SectionTitle title="All Book My Game charges totalled (this cycle)" detail="Set by Book My Game — shown here for your café" />
+          <div className="mt-3 space-y-2 rounded-xl border border-studio-border bg-studio-bg/60 p-3.5 font-mono text-xs">
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Walk-in bookings via Studio counter</span>
+              <span className="text-studio-success">₹0.00 (0%)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Online platform share ({activeStatement.platformShareRateLabel})</span>
+              <span className="text-studio-warning">{formatINR(livePlatformSharePaise)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Active monthly add-ons ({enabledAddons.length} enabled)</span>
+              <span className="text-studio-fg">{formatINR(addonMonthlyPaise)}</span>
+            </div>
+            <div className="flex justify-between border-t border-studio-border pt-2 text-sm font-semibold text-studio-fg">
+              <span>Total platform charges</span>
+              <span>{formatINR(totalPlatformChargesPaise)}</span>
+            </div>
+          </div>
+        </Panel>
       </div>
 
+      {/* 3. Payments the cafe collects from Book My Game */}
+      <Panel id="payouts">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-studio-border pb-3.5">
+          <div>
+            <Badge className="studio-badge studio-badge-cyan">Payments the café collects from Book My Game</Badge>
+            <h2 className="mt-2 font-heading text-lg font-semibold text-studio-fg">Online bookings owed &amp; payout statement</h2>
+            <p className="mt-0.5 text-xs text-studio-muted">
+              Set by Book My Game — shown here for your café ({commercial.payoutFrequency} payout cadence · {formatINR(commercial.depositPaise)} deposit tier).{" "}
+              <strong className="text-studio-lime">You keep ₹99,060 of every ₹1,00,000 booked online.</strong>
+            </p>
+          </div>
+          <Button nativeButton={false} render={<Link href="/studio/subscription" />} variant="outline" className="studio-secondary-button min-h-11 text-xs sm:min-h-9">
+            Your charges &amp; ₹1L calculator
+          </Button>
+        </div>
+
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <p className="text-xs text-studio-muted">Payouts owed (running balance)</p>
+            <CurrencyText amountPaise={activeStatement.netPayoutPaise} className="mt-1 block font-heading text-2xl font-semibold text-studio-lime" />
+            <p className="mt-1 text-[11px] text-studio-muted">Online bookings collected by mygamingslot.com</p>
+          </div>
+          <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <p className="text-xs text-studio-muted">Next payout date</p>
+            <p className="mt-1 flex items-center gap-1.5 font-heading text-base font-semibold text-studio-fg">
+              <CalendarClock size={16} className="text-studio-cyan" /> {nextPayoutDate}
+            </p>
+            <p className="mt-1 text-[11px] text-studio-muted">Cadence: {commercial.payoutFrequency} (Set by Book My Game)</p>
+          </div>
+          <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+            <p className="text-xs text-studio-muted">Player convenience fee (≤₹5)</p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-studio-success">Not deducted</p>
+            <p className="mt-1 text-[11px] text-studio-muted">Paid by gamer at checkout; never taken from café net</p>
+          </div>
+        </div>
+
+        <div className="mb-5 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-studio-muted">Current payout breakdown ({activeStatement.id})</p>
+            <div className="mt-3 space-y-2.5 font-mono text-xs">
+              <div className="flex justify-between">
+                <span className="text-studio-muted">1. Gross online bookings</span>
+                <span className="font-semibold text-studio-fg">{formatINR(activeStatement.grossOnlinePaise)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-studio-muted">2. Book My Game share ({activeStatement.platformShareRateLabel})</span>
+                <span className="text-studio-warning">− {formatINR(activeStatement.platformSharePaise)}</span>
+              </div>
+              <div>
+                <div className="flex justify-between">
+                  <span className="text-studio-muted">3. Gateway fee (~0.59%)</span>
+                  <span className="text-studio-warning">− {formatINR(activeStatement.gatewayFeePaise)}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-studio-dim">{activeStatement.gatewayDetailLabel}</p>
+              </div>
+              <div className="flex justify-between border-t border-studio-border pt-2.5 text-sm font-semibold text-studio-lime">
+                <span>4. Net owed to café bank</span>
+                <span>{formatINR(activeStatement.netPayoutPaise)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-studio-border bg-studio-bg/60 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-studio-muted">Deposit-linked per-booking fee tiers</p>
+              <Building2 size={14} className="text-studio-lime" />
+            </div>
+            <div className="mt-3 space-y-2 text-xs">
+              {Object.entries(COMMERCIAL_DEPOSIT_TIERS).map(([key, tier]) => {
+                const isCurrent = commercial.depositTier === key;
+                return (
+                  <div key={key} className={cn("flex items-center justify-between rounded-lg border px-3 py-2", isCurrent ? "border-studio-lime/50 bg-studio-lime/10" : "border-studio-border/80 bg-studio-surface/60")}>
+                    <span className={isCurrent ? "font-semibold text-studio-fg" : "text-studio-muted"}>{tier.label}</span>
+                    <span className="font-mono font-semibold text-studio-lime">{(tier.platformBps / 100).toFixed(2)}%</span>
+                  </div>
+                );
+              })}
+              <p className="pt-1 text-[11px] text-studio-muted">
+                All deposits refunded 100% on exit. Gateway passes through ~0.59% Zoho UPI at cost; walk-ins stay ₹0.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <SectionTitle title="Payout history" detail="Every cycle lists gross, platform share, gateway fee & net separately." />
+        <div className="mt-2 space-y-2.5">
+          {payoutStatements.map((po, idx) => {
+            const row = idx === 0 ? activeStatement : po;
+            return (
+              <div key={row.id} className="rounded-xl border border-studio-border bg-studio-bg/50 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border/70 pb-2">
+                  <div>
+                    <span className="font-mono text-xs font-semibold text-studio-fg">{row.id}</span>
+                    <span className="ml-2 text-xs text-studio-muted">{row.windowLabel} · {row.settledDate}</span>
+                  </div>
+                  <Badge className={row.status === "owed" ? "studio-badge studio-badge-warning" : "studio-badge studio-badge-lime"}>
+                    {row.status === "owed" ? "Scheduled payout" : "Paid to bank"}
+                  </Badge>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-4">
+                  <div><span className="block text-studio-muted">Gross</span><strong className="text-studio-fg">{formatINR(row.grossOnlinePaise)}</strong></div>
+                  <div><span className="block text-studio-muted">Book My Game</span><strong className="text-studio-warning">− {formatINR(row.platformSharePaise)}</strong></div>
+                  <div><span className="block text-studio-muted">Gateway fee</span><strong className="text-studio-warning">− {formatINR(row.gatewayFeePaise)}</strong></div>
+                  <div><span className="block text-studio-muted">Net</span><strong className="text-studio-lime">{formatINR(row.netPayoutPaise)}</strong></div>
+                </div>
+                <p className="mt-1.5 text-[11px] text-studio-muted">{row.gatewayDetailLabel}</p>
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+      {/* 4. GST Export */}
+      <Panel id="gst-export" className="border-studio-border">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <SectionTitle
+              title="GST export & tax compliance"
+              detail="Download formatted CSV or JSON invoices with GST service code (SAC 9996) and tax deducted on online payouts (194-O / TCS)."
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => triggerExport("json")} className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              <Download size={13} /> Accounting JSON
+            </Button>
+            <Button onClick={() => triggerExport("csv")} className="studio-primary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              <FileSpreadsheet size={13} /> Export GST (CSV)
+            </Button>
+          </div>
+        </div>
+      </Panel>
+
+      {/* 5. Payment Method Breakdown & Collected Bills Chain */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,.62fr)]">
         <Panel padding={false}>
-          <div className="p-4 pb-0 sm:px-5 sm:pt-5"><SectionTitle title="Weekly collections" detail="Combined outlets · settled sample revenue" /></div>
+          <div className="p-4 pb-0 sm:px-5 sm:pt-5"><SectionTitle title="Weekly revenue curve" detail="Combined outlets · settled sample ledger" /></div>
           <div className="px-2 pb-3">
             <ChartContainer config={revenueConfig} className="h-[248px] w-full aspect-auto [&_.recharts-cartesian-grid_line]:stroke-studio-border/70 [&_.recharts-cartesian-axis-tick_text]:fill-studio-muted">
               <AreaChart data={DAILY_ANALYTICS} margin={{ top: 12, right: 14, bottom: 0, left: 0 }} accessibilityLayer>
@@ -453,7 +681,7 @@ export function FinancePage() {
           </div>
         </Panel>
         <Panel>
-          <SectionTitle title="Tender mix" detail="Settled transaction values" />
+          <SectionTitle title="Payment method breakdown" detail="Across settled sample bills" />
           <ChartContainer config={payMixConfig} className="mx-auto h-[220px] w-full max-w-[300px] aspect-auto">
             <PieChart>
               <Tooltip content={<ChartTooltipContent className="studio-chart-tooltip" formatter={(value) => formatINR(Number(value))} />} />
@@ -477,24 +705,44 @@ export function FinancePage() {
       </div>
 
       <Panel padding={false}>
-        <div className="px-4 pt-4 sm:px-5"><SectionTitle title="Transaction ledger" detail="Typed demo records across POS, sessions, bookings and manual UPI." /></div>
-        <DataTable data={transactions} columns={columns} searchPlaceholder="Search reference, guest or method…" />
+        <div className="px-4 pt-4 sm:px-5">
+          <SectionTitle
+            title="Collected payments ledger (linked to sessions & bookings)"
+            detail="Every settled cash, UPI or khata bill traces back to its Live floor session and booking."
+          />
+        </div>
+        <DataTable
+          data={transactions}
+          columns={columns}
+          searchPlaceholder="Search bill ID, customer or UPI reference number…"
+          mobileCard={(row) => (
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-studio-fg">{row.customer}</p>
+                  <p className="font-mono text-xs text-studio-muted">{row.id} · {methodLabel[row.method]} · {row.reference}</p>
+                </div>
+                <StatusPill status={row.status} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-studio-border/80 pt-2">
+                <CurrencyText amountPaise={row.amountPaise} className="text-sm font-semibold text-studio-fg" />
+                <div className="flex flex-wrap gap-2">
+                  {row.sessionId ? (
+                    <Button nativeButton={false} render={<Link href="/studio/sessions" />} variant="outline" className="studio-secondary-button min-h-11 text-xs">
+                      Session {row.sessionId}
+                    </Button>
+                  ) : null}
+                  {row.status === "pending" ? (
+                    <Button onClick={() => markTransactionSettled(row.id)} className="studio-primary-button min-h-11 text-xs">
+                      Collect payment
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          )}
+        />
       </Panel>
-
-      <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent className="studio-dialog max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-base">Verify payout batch?</DialogTitle>
-            <DialogDescription className="text-xs leading-5 text-studio-muted">Marks this payout window reviewed in your local demo ledger.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="studio-dialog-footer flex-row justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirm(false)} className="studio-secondary-button min-h-11 text-xs sm:min-h-9">Cancel</Button>
-            <Button onClick={() => { setReconciled(true); setConfirm(false); setToast("Payout statement batch marked verified."); }} className="studio-primary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
-              <Check size={13} /> Verify batch
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -510,13 +758,14 @@ const AUDIT_SEED: AuditRecord[] = [
 
 export function AuditPage() {
   const dynamicEntries = useStudioStore((state) => state.auditEntries);
+  const currentDateIso = useStudioStore((state) => state.currentDateIso);
   const [selected, setSelected] = useState<AuditRecord | null>(null);
   const [severity, setSeverity] = useState("all");
 
   const combined: AuditRecord[] = [
     ...dynamicEntries.map((entry) => ({
       id: entry.id,
-      time: new Date(DEMO_NOW).toISOString(),
+      time: currentDateIso,
       actor: entry.actor,
       role: entry.module,
       action: entry.action,
@@ -540,20 +789,25 @@ export function AuditPage() {
   return (
     <div>
       <PageHeader
-        title="Audit logs"
-        description="Tamper-evident trail of PC locks, manual price overrides, discounts and shift reconciliations."
-        eyebrow="Governance"
+        title="Activity log"
+        description="Tamper-evident trail of PC locks, manual price overrides, discounts and shift closes."
+        eyebrow="Team & security"
         actions={
-          <Button variant="outline" onClick={() => useStudioStore.getState().setToast("Audit trail snapshot copied in demo mode.")} className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
-            <FileClock size={13} /> Export log
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button nativeButton={false} render={<Link href="/studio/cash#staff-leak-flags" />} variant="outline" className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              Staff leak flags
+            </Button>
+            <Button variant="outline" onClick={() => useStudioStore.getState().setToast("Activity log snapshot copied.")} className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              <FileClock size={13} /> Export log
+            </Button>
+          </div>
         }
       />
       <Panel padding={false}>
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5">
-          <SectionTitle title="Recent activity" detail="Includes live actions performed in this demo session." />
+          <SectionTitle title="Recent activity" detail="Includes live actions performed in this session." />
           <Select value={severity} onValueChange={(value) => value && setSeverity(value)}>
-            <SelectTrigger aria-label="Filter audit log level" className="studio-select-trigger h-11 min-w-[130px] border-studio-border bg-studio-bg sm:h-9">
+            <SelectTrigger aria-label="Filter activity log level" className="studio-select-trigger h-11 min-w-[130px] border-studio-border bg-studio-bg sm:h-9">
               <SelectValue>{severity === "all" ? "All levels" : severity}</SelectValue>
             </SelectTrigger>
             <SelectContent className="studio-popover">
@@ -564,7 +818,28 @@ export function AuditPage() {
             </SelectContent>
           </Select>
         </div>
-        <DataTable data={data} columns={columns} searchPlaceholder="Search actor, action or reference…" />
+        <DataTable
+          data={data}
+          columns={columns}
+          searchPlaceholder="Search actor, action or reference…"
+          mobileCard={(row) => (
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-studio-fg">{row.action}</p>
+                  <p className="text-xs text-studio-muted">{row.actor} · {row.role}</p>
+                </div>
+                <StatusPill status={row.severity === "sensitive" ? "warning" : row.severity === "system" ? "paused" : "active"} label={row.severity} />
+              </div>
+              <div className="flex items-center justify-between border-t border-studio-border/80 pt-2">
+                <span className="font-mono text-xs text-studio-muted">{row.target}</span>
+                <Button variant="outline" onClick={() => setSelected(row)} className="studio-secondary-button min-h-11 gap-1.5 text-xs">
+                  <Eye size={13} /> Inspect
+                </Button>
+              </div>
+            </div>
+          )}
+        />
       </Panel>
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="studio-dialog max-w-[440px]">

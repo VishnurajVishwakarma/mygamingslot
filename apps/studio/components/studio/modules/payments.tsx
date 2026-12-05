@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Check, Coffee, Minus, Plus, ReceiptText, ShieldAlert, ShoppingBag, Smartphone, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, Check, Coffee, Minus, Plus, ReceiptText, ShieldAlert, ShoppingBag, Smartphone, Trash2 } from "lucide-react";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@nexus/ui/components/ui/dialog";
@@ -18,6 +19,8 @@ export function PosPage() {
   const cart = useStudioStore((state) => state.cart);
   const sessions = useStudioStore((state) => state.sessions);
   const khataAccounts = useStudioStore((state) => state.khataAccounts);
+  const focusedStationId = useStudioStore((state) => state.focusedStationId);
+
   const addProduct = useStudioStore((state) => state.addCartProduct);
   const setQuantity = useStudioStore((state) => state.setCartQuantity);
   const clearCart = useStudioStore((state) => state.clearCart);
@@ -29,25 +32,30 @@ export function PosPage() {
   const addTransaction = useStudioStore((state) => state.addTransaction);
   const setToast = useStudioStore((state) => state.setToast);
 
+  const activeSessions = sessions.filter((s) => s.status !== "completed");
+  const defaultSessionId =
+    activeSessions.find((s) => s.stationId === focusedStationId)?.id ?? activeSessions[0]?.id ?? "";
+
   const [category, setCategory] = useState<"all" | "Drinks" | "Snacks" | "Merch">("all");
   const [customer, setCustomer] = useState("Walk-in guest");
   const [method, setMethod] = useState<PaymentMethod>("upi-manual");
-  const [targetSessionId, setTargetSessionId] = useState(sessions.find((s) => s.status !== "completed")?.id ?? "");
+  const [manualSessionId, setManualSessionId] = useState<string | null>(null);
+  const targetSessionId = manualSessionId ?? defaultSessionId;
+  const setTargetSessionId = setManualSessionId;
   const [selectedKhataId, setSelectedKhataId] = useState(khataAccounts[0]?.id ?? "");
-  const [upiRef, setUpiRef] = useState("UPI-8812K");
-  const [cashRupees, setCashRupees] = useState("100");
+  const [upiRef, setUpiRef] = useState("");
+  const [cashRupees, setCashRupees] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newPriceRupees, setNewPriceRupees] = useState("150");
+  const [newPriceRupees, setNewPriceRupees] = useState("");
   const [newCategory, setNewCategory] = useState<"Snacks" | "Drinks" | "Merch">("Snacks");
 
-  const activeSessions = sessions.filter((s) => s.status !== "completed");
   const { subtotalPaise, taxPaise, totalPaise } = cartAmounts(cart, products);
   const filteredProducts = products.filter((item) => category === "all" || item.category === category);
 
   function checkoutOrder() {
     if (cart.length === 0) {
-      setToast("Add food court items to collect a payment.");
+      setToast("Add food or drink items to collect payment.");
       return;
     }
     if (method === "split") {
@@ -66,9 +74,11 @@ export function PosPage() {
       method,
       amountPaise: totalPaise,
       kind: "pos",
-      reference: method === "upi-manual" ? upiRef : undefined,
+      reference: method === "upi-manual" ? upiRef || undefined : undefined,
     });
     clearCart();
+    setUpiRef("");
+    setCashRupees("");
   }
 
   function saveNewMenuItem() {
@@ -81,19 +91,25 @@ export function PosPage() {
       icon: "snack",
     });
     setNewName("");
+    setNewPriceRupees("");
     setMenuOpen(false);
   }
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Food Court, Session Tab & Khata"
-        title="Food court menu & billing"
-        description="Serve snacks & drinks, attach orders straight onto a player's active gaming bill, split cash/UPI tenders, or log verified Khata tabs."
+        eyebrow="Counter · Khata: regulars who pay later"
+        title="Food, drinks & running tabs"
+        description="Menu items, basic stock, split cash/UPI bills, kitchen tickets, and snacks added onto an active gaming session bill (closed together by End & settle)."
         actions={
-          <Button variant="outline" onClick={() => setMenuOpen(true)} className="studio-secondary-button min-h-11 gap-2 text-xs sm:min-h-9">
-            <Plus size={14} /> Add menu item
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button nativeButton={false} render={<Link href="/studio/command" />} variant="outline" className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              Live floor
+            </Button>
+            <Button variant="outline" onClick={() => setMenuOpen(true)} className="studio-secondary-button min-h-11 gap-2 text-xs sm:min-h-9">
+              <Plus size={14} /> Add menu item
+            </Button>
+          </div>
         }
       />
 
@@ -102,7 +118,7 @@ export function PosPage() {
           <Panel>
             <Tabs value={category} onValueChange={(value) => setCategory(value as typeof category)}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-3">
-                <SectionTitle title="Menu catalog & live stock" detail="Tap a card to add to ticket or adjust counter stock." />
+                <SectionTitle title="Menu items & basic stock" detail="Tap Add food to put items onto the active session bill or counter ticket." />
                 <TabsList className="studio-tabs">
                   <TabsTrigger value="all">All</TabsTrigger>
                   <TabsTrigger value="Snacks">Snacks</TabsTrigger>
@@ -149,7 +165,7 @@ export function PosPage() {
                           onClick={() => addProduct(item.id)}
                           className="studio-secondary-button min-h-11 gap-1 px-3 text-xs sm:min-h-9"
                         >
-                          <Coffee size={13} /> Add
+                          <Coffee size={13} /> Add food
                         </Button>
                       </div>
                     </div>
@@ -159,10 +175,16 @@ export function PosPage() {
             </Tabs>
           </Panel>
 
-          <Panel>
+          <Panel id="running-tabs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <SectionTitle title="Customer Khata (trusted regulars tab)" detail="Pre-approved credit limits for frequent locals; clear via UPI anytime." />
-              <BookOpen size={16} className="text-studio-lime" />
+              <SectionTitle
+                title="Running tabs (khata: regulars who pay later)"
+                detail="Same open khata receivables tracked on My statement."
+              />
+              <div className="flex items-center gap-2">
+                <BookOpen size={16} className="text-studio-lime" />
+                <Link href="/studio/finance" className="text-xs text-studio-lime hover:underline">View on My statement →</Link>
+              </div>
             </div>
             <div className="grid gap-2.5 md:grid-cols-3">
               {khataAccounts.map((acct) => (
@@ -170,7 +192,7 @@ export function PosPage() {
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-studio-fg">{acct.customer}</p>
                     <Badge className={acct.balancePaise > 0 ? "studio-badge studio-badge-warning font-mono" : "studio-badge studio-badge-lime font-mono"}>
-                      {acct.balancePaise > 0 ? "Due" : "Clear"}
+                      {acct.balancePaise > 0 ? `${formatINR(acct.balancePaise)} due` : "Clear"}
                     </Badge>
                   </div>
                   <p className="mt-1 font-mono text-xs text-studio-muted">{acct.phone}</p>
@@ -186,7 +208,7 @@ export function PosPage() {
                       onClick={() => settleKhata(acct.id, acct.balancePaise)}
                       className="studio-secondary-button mt-3 min-h-11 w-full text-xs sm:min-h-9"
                     >
-                      Clear via UPI ({formatINR(acct.balancePaise)})
+                      Collect payment via UPI ({formatINR(acct.balancePaise)})
                     </Button>
                   ) : null}
                 </div>
@@ -197,7 +219,7 @@ export function PosPage() {
 
         <Panel className="h-fit xl:sticky xl:top-20">
           <div className="flex items-center justify-between border-b border-studio-border pb-3">
-            <SectionTitle title="Active bill & tender" detail="Attach to playing rig or collect right away" />
+            <SectionTitle title="Kitchen ticket & bill" detail="Put snacks onto a session bill or Collect payment now" />
             {cart.length > 0 ? (
               <Button variant="ghost" onClick={clearCart} className="min-h-11 px-2 text-xs text-studio-muted sm:min-h-8">
                 <Trash2 size={13} /> Clear
@@ -207,7 +229,7 @@ export function PosPage() {
 
           {cart.length === 0 ? (
             <div className="py-4">
-              <EmptyState title="Ticket is empty" detail="Select drinks or snacks from the food court menu to build a station order." icon={ShoppingBag} />
+              <EmptyState title="No items on ticket" detail="Tap Add food on menu cards to put items on a guest session or counter bill." icon={ShoppingBag} />
             </div>
           ) : (
             <div className="mt-3 space-y-2">
@@ -233,7 +255,7 @@ export function PosPage() {
                 <div className="flex justify-between text-studio-muted"><span>Subtotal</span><span>{formatINR(subtotalPaise)}</span></div>
                 <div className="flex justify-between text-studio-muted"><span>GST (18%)</span><span>{formatINR(taxPaise)}</span></div>
                 <div className="flex justify-between border-t border-studio-border pt-1.5 text-sm font-semibold text-studio-lime">
-                  <span>Total bill</span>
+                  <span>Bill total</span>
                   <span>{formatINR(totalPaise)}</span>
                 </div>
               </div>
@@ -242,7 +264,7 @@ export function PosPage() {
 
           {activeSessions.length > 0 ? (
             <div className="mt-4 space-y-2 rounded-xl border border-studio-border bg-studio-bg/60 p-3">
-              <Label className="text-xs font-medium text-studio-fg">Add to an active gaming session bill</Label>
+              <Label className="text-xs font-medium text-studio-fg">Add to open session bill (settled via End &amp; settle)</Label>
               <div className="flex gap-2">
                 <Select value={targetSessionId} onValueChange={(value) => value && setTargetSessionId(value)}>
                   <SelectTrigger aria-label="Target gaming session" className="h-11 flex-1 text-xs">
@@ -263,7 +285,7 @@ export function PosPage() {
                   onClick={() => attachCartToSession(targetSessionId)}
                   className="studio-secondary-button min-h-11 shrink-0 text-xs"
                 >
-                  Attach bill
+                  Add to session
                 </Button>
               </div>
             </div>
@@ -275,7 +297,7 @@ export function PosPage() {
               <Input id="pos-customer" value={customer} onChange={(e) => setCustomer(e.target.value)} className="h-11 text-xs" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-studio-muted">Collect payment method</Label>
+              <Label className="text-xs text-studio-muted">Payment method</Label>
               <Select value={method} onValueChange={(value) => value && setMethod(value as PaymentMethod)}>
                 <SelectTrigger className="h-11 text-xs">
                   <SelectValue />
@@ -289,20 +311,26 @@ export function PosPage() {
                 </SelectContent>
               </Select>
             </div>
+            {method === "upi-manual" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="pos-upi-ref" className="text-xs text-studio-muted">UPI reference number</Label>
+                <Input id="pos-upi-ref" value={upiRef} onChange={(e) => setUpiRef(e.target.value)} placeholder="Type UPI reference number" className="h-11 font-mono text-xs" />
+              </div>
+            ) : null}
             {method === "split" ? (
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label htmlFor="split-cash" className="text-[11px] text-studio-muted">Cash portion (₹)</Label>
-                  <Input id="split-cash" type="number" value={cashRupees} onChange={(e) => setCashRupees(e.target.value)} className="h-11 font-mono text-xs" />
+                  <Input id="split-cash" type="number" value={cashRupees} onChange={(e) => setCashRupees(e.target.value)} placeholder="Enter cash ₹" className="h-11 font-mono text-xs" />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="split-upi" className="text-[11px] text-studio-muted">UPI ref</Label>
-                  <Input id="split-upi" value={upiRef} onChange={(e) => setUpiRef(e.target.value)} className="h-11 font-mono text-xs" />
+                  <Label htmlFor="split-upi" className="text-[11px] text-studio-muted">UPI reference number</Label>
+                  <Input id="split-upi" value={upiRef} onChange={(e) => setUpiRef(e.target.value)} placeholder="Enter ref" className="h-11 font-mono text-xs" />
                 </div>
               </div>
             ) : null}
             <Button onClick={checkoutOrder} className="studio-primary-button min-h-11 w-full gap-2 text-xs">
-              <ReceiptText size={14} /> Collect {formatINR(totalPaise)} now
+              <ReceiptText size={14} /> Collect payment ({formatINR(totalPaise)})
             </Button>
             {cart.length > 0 && khataAccounts.length > 0 ? (
               <div className="flex gap-2">
@@ -321,13 +349,16 @@ export function PosPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => chargeToKhata(selectedKhataId, totalPaise, `${cart.length} snack line(s)`)}
+                  onClick={() => chargeToKhata(selectedKhataId, totalPaise, `${cart.length} snack item(s)`)}
                   className="studio-secondary-button min-h-11 text-xs"
                 >
-                  Put on Khata
+                  Put on khata
                 </Button>
               </div>
             ) : null}
+            <Button nativeButton={false} render={<Link href="/studio/finance" />} variant="ghost" className="min-h-11 w-full justify-center gap-1.5 text-xs text-studio-lime">
+              View collected payments on My statement <ArrowRight size={13} />
+            </Button>
           </div>
         </Panel>
       </div>
@@ -335,8 +366,8 @@ export function PosPage() {
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogContent className="studio-dialog sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Add food court menu item</DialogTitle>
-            <DialogDescription>Immediately appears in counter POS and station snack attach menus.</DialogDescription>
+            <DialogTitle className="font-heading">Add food or drink item</DialogTitle>
+            <DialogDescription>Immediately appears on the food counter and Live floor session menus.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div className="space-y-1.5">
@@ -357,7 +388,7 @@ export function PosPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="menu-price">Price (₹)</Label>
-                <Input id="menu-price" type="number" value={newPriceRupees} onChange={(e) => setNewPriceRupees(e.target.value)} className="h-11 font-mono" />
+                <Input id="menu-price" type="number" value={newPriceRupees} onChange={(e) => setNewPriceRupees(e.target.value)} placeholder="e.g. 140" className="h-11 font-mono" />
               </div>
             </div>
           </div>
@@ -379,32 +410,67 @@ export function CashPage() {
   const openRegister = useStudioStore((state) => state.openRegister);
   const closeRegister = useStudioStore((state) => state.closeRegister);
   const addTransaction = useStudioStore((state) => state.addTransaction);
+  const setToast = useStudioStore((state) => state.setToast);
 
-  const [countedRupees, setCountedRupees] = useState(String(Math.round(register.expectedCashPaise / 100)));
+  // Per AGENTS.md Demo data rule: Counted drawer cash & manual UPI amount MUST start empty.
+  const [countedRupees, setCountedRupees] = useState("");
   const [openingRupees, setOpeningRupees] = useState("2000");
   const [upiCustomer, setUpiCustomer] = useState("");
-  const [upiAmount, setUpiAmount] = useState("300");
+  const [upiAmount, setUpiAmount] = useState("");
   const [upiRef, setUpiRef] = useState("");
 
-  const flaggedTotalPaise = cashLeakFlags.filter((f) => f.status === "flagged").reduce((sum, f) => sum + f.impactPaise, 0);
+  const unreviewedFlags = cashLeakFlags.filter((f) => f.status === "flagged");
+  const flaggedTotalPaise = unreviewedFlags.reduce((sum, f) => sum + f.impactPaise, 0);
+
+  function handleCloseShift() {
+    if (!countedRupees.trim() || !Number.isFinite(Number(countedRupees))) {
+      setToast("Type the counted cash inside the drawer before Close shift.");
+      return;
+    }
+    closeRegister(Math.max(0, Math.round(Number(countedRupees))) * 100);
+    setCountedRupees("");
+  }
+
+  function handleManualUpi() {
+    const amt = Number(upiAmount);
+    if (!upiAmount.trim() || !Number.isFinite(amt) || amt <= 0) {
+      setToast("Enter the manual UPI amount collected.");
+      return;
+    }
+    addTransaction({
+      customer: upiCustomer.trim() || "Counter guest",
+      method: "upi-manual",
+      amountPaise: Math.round(amt * 100),
+      kind: "manual",
+      reference: upiRef.trim() || undefined,
+    });
+    setUpiCustomer("");
+    setUpiAmount("");
+    setUpiRef("");
+  }
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Cash Control & Owner Sight · Priority 03"
-        title="Cash drawer & staff leak flags"
-        description="Catch cash pilferage fast: log drawer float, record verified counter UPI references, and flag suspicious voids, >20% discounts and manual time edits per staff member."
+        eyebrow="My money · Priority 03"
+        title="Day close & cash drawer"
+        description="Reconcile counted drawer cash against the expected register total, verify manual UPI references, and inspect staff cash-leak flags."
         actions={
-          <Badge className={flaggedTotalPaise > 0 ? "studio-badge studio-badge-warning font-mono" : "studio-badge studio-badge-lime font-mono"}>
-            {cashLeakFlags.filter((f) => f.status === "flagged").length} unreviewed flags ({formatINR(flaggedTotalPaise)})
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className={flaggedTotalPaise > 0 ? "studio-badge studio-badge-warning font-mono" : "studio-badge studio-badge-lime font-mono"}>
+              {unreviewedFlags.length} unreviewed flags ({formatINR(flaggedTotalPaise)})
+            </Badge>
+            <Button nativeButton={false} render={<Link href="/studio/finance" />} variant="outline" className="studio-secondary-button min-h-11 gap-1.5 text-xs sm:min-h-9">
+              My statement <ArrowRight size={13} />
+            </Button>
+          </div>
         }
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <SectionTitle title="Shift cash drawer" detail="Expected cash tracks opening float + cash receipts." />
+            <SectionTitle title="Shift cash drawer" detail="Expected drawer = Opening float + cash collected today." />
             <StatusPill status={register.isOpen ? "active" : "paused"} label={register.isOpen ? "Drawer open" : "Shift closed"} />
           </div>
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-studio-border bg-studio-bg/60 p-3.5 font-mono text-xs">
@@ -420,42 +486,32 @@ export function CashPage() {
 
           {register.isOpen ? (
             <div className="space-y-2.5">
-              <Label htmlFor="counted-cash" className="text-xs text-studio-muted">
-                Counted drawer cash at shift close (₹)
-              </Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="counted-cash" className="text-xs text-studio-muted">
+                  Counted drawer cash at shift close (₹)
+                </Label>
+                <span className="font-mono text-[11px] text-studio-muted">Expected: {formatINR(register.expectedCashPaise)}</span>
+              </div>
               <div className="flex gap-2">
                 <Input
                   id="counted-cash"
                   type="number"
                   value={countedRupees}
                   onChange={(e) => setCountedRupees(e.target.value)}
+                  placeholder="Type counted ₹ in drawer"
                   className="h-11 flex-1 font-mono"
                 />
-                <Button
-                  onClick={() => closeRegister(Math.max(0, Math.round(Number(countedRupees) || 0)) * 100)}
-                  className="studio-primary-button min-h-11 shrink-0 px-4 text-xs"
-                >
-                  Close shift &amp; reconcile
+                <Button onClick={handleCloseShift} className="studio-primary-button min-h-11 shrink-0 px-4 text-xs">
+                  Close shift
                 </Button>
               </div>
             </div>
           ) : (
             <div className="space-y-2.5">
-              <Label htmlFor="open-cash" className="text-xs text-studio-muted">
-                New shift opening float (₹)
-              </Label>
+              <Label htmlFor="open-cash" className="text-xs text-studio-muted">New shift opening float (₹)</Label>
               <div className="flex gap-2">
-                <Input
-                  id="open-cash"
-                  type="number"
-                  value={openingRupees}
-                  onChange={(e) => setOpeningRupees(e.target.value)}
-                  className="h-11 flex-1 font-mono"
-                />
-                <Button
-                  onClick={() => openRegister(Math.max(0, Math.round(Number(openingRupees) || 0)) * 100)}
-                  className="studio-primary-button min-h-11 shrink-0 px-4 text-xs"
-                >
+                <Input id="open-cash" type="number" value={openingRupees} onChange={(e) => setOpeningRupees(e.target.value)} className="h-11 flex-1 font-mono" />
+                <Button onClick={() => openRegister(Math.max(0, Math.round(Number(openingRupees) || 0)) * 100)} className="studio-primary-button min-h-11 shrink-0 px-4 text-xs">
                   Open shift register
                 </Button>
               </div>
@@ -465,7 +521,7 @@ export function CashPage() {
 
         <Panel className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <SectionTitle title="Record counter manual UPI" detail="Log direct café QR payments with UTR so staff cannot leave bills unmarked." />
+            <SectionTitle title="Collect manual UPI payment" detail="Record direct café QR collections with a verified UPI reference number." />
             <Smartphone size={16} className="text-studio-cyan" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -474,41 +530,27 @@ export function CashPage() {
               <Input id="upi-cust" value={upiCustomer} onChange={(e) => setUpiCustomer(e.target.value)} placeholder="e.g. Kabir Rao" className="h-11 text-xs" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="upi-amt" className="text-xs text-studio-muted">Amount (₹)</Label>
-              <Input id="upi-amt" type="number" value={upiAmount} onChange={(e) => setUpiAmount(e.target.value)} className="h-11 font-mono text-xs" />
+              <Label htmlFor="upi-amt" className="text-xs text-studio-muted">Amount collected (₹)</Label>
+              <Input id="upi-amt" type="number" value={upiAmount} onChange={(e) => setUpiAmount(e.target.value)} placeholder="Type ₹ amount" className="h-11 font-mono text-xs" />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="upi-utr" className="text-xs text-studio-muted">UTR / UPI reference</Label>
+            <Label htmlFor="upi-utr" className="text-xs text-studio-muted">UPI reference number</Label>
             <div className="flex gap-2">
-              <Input id="upi-utr" value={upiRef} onChange={(e) => setUpiRef(e.target.value)} placeholder="e.g. UTR42910824" className="h-11 flex-1 font-mono text-xs" />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  addTransaction({
-                    customer: upiCustomer.trim() || "Counter guest",
-                    method: "upi-manual",
-                    amountPaise: Math.max(10, Math.round(Number(upiAmount) || 300)) * 100,
-                    kind: "manual",
-                    reference: upiRef.trim() || undefined,
-                  });
-                  setUpiCustomer("");
-                  setUpiRef("");
-                }}
-                className="studio-secondary-button min-h-11 shrink-0 text-xs"
-              >
-                Verify UPI
+              <Input id="upi-utr" value={upiRef} onChange={(e) => setUpiRef(e.target.value)} placeholder="Type UPI reference number" className="h-11 flex-1 font-mono text-xs" />
+              <Button variant="outline" onClick={handleManualUpi} className="studio-secondary-button min-h-11 shrink-0 text-xs">
+                Collect payment
               </Button>
             </div>
           </div>
         </Panel>
       </div>
 
-      <Panel>
+      <Panel id="staff-leak-flags">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <SectionTitle
-            title="Cash-leak flags by staff member"
-            detail="Automatic exception log sent to owner WhatsApp on counter voids, heavy discounts (>20%), manual time edits and drawer shorts."
+            title="Staff leak flags (voids, discounts, time edits & drawer variance)"
+            detail={`${unreviewedFlags.length} unreviewed totalling ${formatINR(flaggedTotalPaise)} across ${cashLeakFlags.length} total leak rows.`}
           />
           <ShieldAlert size={16} className="text-studio-warning" />
         </div>
@@ -547,8 +589,11 @@ export function CashPage() {
       </Panel>
 
       <Panel>
-        <SectionTitle title="Recent drawer entries" detail="Latest settled counter cash & manual UPI records" />
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-3 flex items-center justify-between">
+          <SectionTitle title="Collected payments this shift" detail="Every bill here also appears on My statement" />
+          <Link href="/studio/finance" className="text-xs text-studio-lime hover:underline">My statement →</Link>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {transactions.slice(0, 6).map((tx) => (
             <div key={tx.id} className="flex items-center justify-between rounded-lg border border-studio-border bg-studio-bg/50 px-3 py-2.5 text-xs">
               <div>

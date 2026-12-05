@@ -31,8 +31,19 @@ export type StudioTheme = "dark" | "light";
 export type StationStatus = "available" | "active" | "paused" | "reserved" | "maintenance";
 export type PaymentMethod = "cash" | "upi-manual" | "online" | "split";
 
-// A stable timestamp keeps seeded demo records deterministic during prerendering.
-export const DEMO_NOW = new Date("2026-11-29T18:00:00+05:30");
+// SSR fallback timestamp; client runtime syncs to the visitor's real current date on mount.
+export const DEMO_NOW = new Date("2026-12-05T06:00:00+05:30");
+
+export function formatLocalDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function atDayOffset(base: Date, dayOffset: number, hour: number, minute = 0): string {
+  const date = new Date(base);
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+}
 
 export type StudioModuleId =
   | "overview" | "command" | "stations" | "sessions" | "bookings" | "pricing"
@@ -52,7 +63,16 @@ export type StudioModule = {
   id: StudioModuleId;
   label: string;
   description: string;
-  group: string;
+  group: "Today" | "Counter" | "Bookings & events" | "Customers" | "Grow" | "My money" | "Team & security" | "Setup";
+  icon: LucideIcon;
+  roles: StudioRole[];
+};
+
+export type StudioSidebarShortcut = {
+  key: string;
+  label: string;
+  href: string;
+  group: StudioModule["group"];
   icon: LucideIcon;
   roles: StudioRole[];
 };
@@ -62,30 +82,49 @@ const leadershipRoles: StudioRole[] = ["owner", "admin"];
 const managementRoles: StudioRole[] = ["owner", "admin", "manager"];
 
 export const STUDIO_MODULES: StudioModule[] = [
-  { id: "overview", label: "Business overview", description: "Lead with your 7 daily pitch wins: fill idle hours, control cash and payouts.", group: "Workspace", icon: LayoutDashboard, roles: allRoles },
-  { id: "command", label: "Live floor & lock", description: "3-tap walk-in counter, bill-linked PC locks and live station timers.", group: "Workspace", icon: Gauge, roles: allRoles },
-  { id: "stations", label: "Gaming stations", description: "Manage PCs, PS5 lounges, VR zones, specs and lock agents.", group: "Workspace", icon: Monitor, roles: allRoles },
-  { id: "sessions", label: "Sessions & tabs", description: "Track active play, snacks added to session bills and history.", group: "Operations", icon: Activity, roles: allRoles },
-  { id: "bookings", label: "Bookings & slots", description: "Calendar grid, holds, deposits, check-in and no-show recovery.", group: "Operations", icon: CalendarDays, roles: allRoles },
-  { id: "pricing", label: "Dynamic & AI pricing", description: "Peak, off-peak, student rates and one-tap AI price suggestions.", group: "Growth & Pricing", icon: SlidersHorizontal, roles: managementRoles },
-  { id: "whatsapp", label: "WhatsApp & alerts", description: "Automated triggers, consent ledger, equal review link & owner alerts.", group: "Growth & Pricing", icon: MessageCircle, roles: managementRoles },
-  { id: "packages", label: "Parties & tournaments", description: "Birthday & corporate packages, referral coins and UPI tournament brackets.", group: "Growth & Pricing", icon: Trophy, roles: ["owner", "admin", "manager", "receptionist"] },
-  { id: "pos", label: "Food court & khata", description: "Menu items, snacks to active session bill, split bills and customer tabs.", group: "Operations", icon: ShoppingBag, roles: ["owner", "admin", "manager", "cashier"] },
-  { id: "cash", label: "Cash control & leaks", description: "Drawer reconciliation, manual UPI and staff cash-leak flags.", group: "Control & Money", icon: Banknote, roles: ["owner", "admin", "manager", "cashier"] },
-  { id: "customers", label: "Players & coins", description: "CRM segments, non-withdrawable off-peak loyalty coins and consent.", group: "Growth & Pricing", icon: Users, roles: ["owner", "admin", "manager", "receptionist", "cashier"] },
-  { id: "memberships", label: "Passes & prepaid", description: "Prepaid hour packs and off-peak loyalty benefits.", group: "Growth & Pricing", icon: BadgeCheck, roles: ["owner", "admin", "manager", "receptionist"] },
-  { id: "finance", label: "Payouts & GST export", description: "Transparent Zoho UPI payout statement and 1-click GST export.", group: "Control & Money", icon: CircleDollarSign, roles: managementRoles },
-  { id: "analytics", label: "Profit & idle hours", description: "One-tap idle offers, true profit after electricity/AC and Month-1 proof.", group: "Control & Money", icon: ChartNoAxesCombined, roles: managementRoles },
-  { id: "staff", label: "Staff PIN & visibility", description: "Shifts, 4-digit PIN attendance (no selfies) and owner-sight transparency.", group: "Control & Money", icon: UserRoundCog, roles: managementRoles },
-  { id: "outlets", label: "Outlets & floor", description: "Switch cafés and compare multi-outlet availability.", group: "Multi-Tenant & Admin", icon: Store, roles: leadershipRoles },
-  { id: "tenancy", label: "Websites, domains & API", description: "Free <slug>.mygamingslot.com templates, custom domains and API keys.", group: "Multi-Tenant & Admin", icon: Globe, roles: leadershipRoles },
-  { id: "marketplace", label: "Pay-as-you-turn-on", description: "Optional add-ons with ₹0 fixed lock-in and free walk-in billing.", group: "Multi-Tenant & Admin", icon: ShoppingBag, roles: leadershipRoles },
-  { id: "subscription", label: "Commercials & Admin", description: "Planned Admin controls: weekly/monthly payout & refundable deposit tiers.", group: "Multi-Tenant & Admin", icon: CreditCard, roles: leadershipRoles },
-  { id: "audit", label: "Audit logs", description: "Immutable history of price overrides, voids, locks and cash closes.", group: "Control & Money", icon: ClipboardList, roles: managementRoles },
-  { id: "settings", label: "Workspace rules", description: "Manage venue details, tax receipts and operational rules.", group: "Multi-Tenant & Admin", icon: Settings2, roles: leadershipRoles },
+  // 1. Today
+  { id: "overview", label: "Today", description: "Live floor occupancy, today's reservations and urgent money actions.", group: "Today", icon: LayoutDashboard, roles: allRoles },
+  { id: "command", label: "Live floor", description: "Watch all 15 stations, Start play, Lock PC or End & settle a bill.", group: "Today", icon: Gauge, roles: allRoles },
+  // 2. Counter
+  { id: "sessions", label: "Sessions", description: "Track live play, pause/extend time and settle open bills.", group: "Counter", icon: Activity, roles: allRoles },
+  { id: "pos", label: "Food, drinks & running tabs", description: "Khata: regulars who pay later, kitchen tickets & snacks on session bills.", group: "Counter", icon: ShoppingBag, roles: ["owner", "admin", "manager", "cashier"] },
+  // 3. Bookings & events
+  { id: "bookings", label: "Bookings", description: "Calendar slot grid, holds, deposits and Check in straight to Live floor.", group: "Bookings & events", icon: CalendarDays, roles: allRoles },
+  { id: "packages", label: "Parties & tournaments", description: "Birthday & corporate packages, referral coins and brackets.", group: "Bookings & events", icon: Trophy, roles: ["owner", "admin", "manager", "receptionist"] },
+  // 4. Customers
+  { id: "customers", label: "Players & coins", description: "CRM segments, non-withdrawable off-peak coins and referral coins.", group: "Customers", icon: Users, roles: ["owner", "admin", "manager", "receptionist", "cashier"] },
+  { id: "memberships", label: "Passes & prepaid", description: "Prepaid hour packs and slow-hour passes.", group: "Customers", icon: BadgeCheck, roles: ["owner", "admin", "manager", "receptionist"] },
+  // 5. Grow
+  { id: "pricing", label: "Pricing", description: "Peak/off-peak rules, student & morning rates, and 1-tap AI suggestions.", group: "Grow", icon: SlidersHorizontal, roles: managementRoles },
+  { id: "whatsapp", label: "WhatsApp alerts", description: "6-step WhatsApp setup, consent ledger, owner alerts & off-peak blasts.", group: "Grow", icon: MessageCircle, roles: managementRoles },
+  { id: "analytics", label: "Idle hours & profit proof", description: "Fill empty hours via WhatsApp and verify Month-1 ROI.", group: "Grow", icon: ChartNoAxesCombined, roles: managementRoles },
+  // 6. My money
+  { id: "finance", label: "My statement", description: "Today's action, Book My Game payouts owed, platform charges & GST export.", group: "My money", icon: CircleDollarSign, roles: managementRoles },
+  { id: "cash", label: "Day close & cash drawer", description: "Counted drawer close, manual UPI & staff cash-leak flags.", group: "My money", icon: Banknote, roles: ["owner", "admin", "manager", "cashier"] },
+  // 7. Team & security
+  { id: "staff", label: "Staff & PINs", description: "Shifts, 4-digit PIN attendance and what the owner can see.", group: "Team & security", icon: UserRoundCog, roles: managementRoles },
+  { id: "audit", label: "Activity log", description: "History of price overrides, voids, locks and drawer closes.", group: "Team & security", icon: ClipboardList, roles: managementRoles },
+  // 8. Setup (last)
+  { id: "settings", label: "Café settings", description: "Venue details, GST receipts and operational rules.", group: "Setup", icon: Settings2, roles: leadershipRoles },
+  { id: "stations", label: "Stations", description: "15-station inventory, specs, hourly rates and lock agent state.", group: "Setup", icon: Monitor, roles: allRoles },
+  { id: "outlets", label: "Outlets", description: "Switch active workspace across listed venues.", group: "Setup", icon: Store, roles: leadershipRoles },
+  { id: "tenancy", label: "Website & domain", description: "Free <slug>.mygamingslot.com template, custom domain & API keys.", group: "Setup", icon: Globe, roles: leadershipRoles },
+  { id: "marketplace", label: "Add-ons", description: "Optional extras — turn on only what helps your café.", group: "Setup", icon: ShoppingBag, roles: leadershipRoles },
+  { id: "subscription", label: "Your charges", description: "Deposit-linked per-booking fee tiers, payout cadence & ₹1,00,000 calculator.", group: "Setup", icon: CreditCard, roles: leadershipRoles },
 ];
 
-export const MOBILE_MODULES: StudioModuleId[] = ["overview", "command", "bookings", "pos", "cash"];
+export const STUDIO_SHORTCUTS: StudioSidebarShortcut[] = [
+  {
+    key: "staff-leak-flags",
+    label: "Staff leak flags",
+    href: "/studio/cash#staff-leak-flags",
+    group: "Team & security",
+    icon: ShieldCheck,
+    roles: managementRoles,
+  },
+];
+
+export const MOBILE_MODULES: StudioModuleId[] = ["overview", "command", "bookings", "pos", "finance"];
 
 export type Organization = { id: string; name: string; initials: string; plan: string };
 export type Outlet = { id: string; orgId: string; name: string; city: string; code: string; status: "live" | "setup" };
@@ -138,6 +177,7 @@ export type Session = {
   id: string;
   customer: string;
   stationId: string;
+  bookingId?: string;
   game: string;
   startedAt: string;
   durationMinutes: number;
@@ -145,16 +185,21 @@ export type Session = {
   status: "active" | "paused" | "completed";
 };
 
-export const SESSION_SEED: Session[] = STATION_SEED.filter((station) => station.sessionId).map((station) => ({
-  id: station.sessionId!,
-  customer: station.customer ?? "Walk-in",
-  stationId: station.id,
-  game: station.game ?? "Open play",
-  startedAt: new Date(DEMO_NOW.getTime() - (station.elapsedMinutes ?? 30) * 60_000).toISOString(),
-  durationMinutes: station.elapsedMinutes ?? 30,
-  ratePaise: station.hourlyRatePaise,
-  status: station.status === "paused" ? "paused" : "active",
-}));
+export function buildSessionSeed(baseDate: Date): Session[] {
+  return STATION_SEED.filter((station) => station.sessionId).map((station) => ({
+    id: station.sessionId!,
+    customer: station.customer ?? "Walk-in",
+    stationId: station.id,
+    bookingId: station.sessionId === "SES-2410" ? "BK-6180" : undefined,
+    game: station.game ?? "Open play",
+    startedAt: new Date(baseDate.getTime() - (station.elapsedMinutes ?? 30) * 60_000).toISOString(),
+    durationMinutes: station.elapsedMinutes ?? 30,
+    ratePaise: station.hourlyRatePaise,
+    status: station.status === "paused" ? "paused" : "active",
+  }));
+}
+
+export const SESSION_SEED: Session[] = buildSessionSeed(DEMO_NOW);
 
 export type Booking = {
   id: string;
@@ -181,14 +226,18 @@ const atDay = (offset: number, hour: number, minute = 0) => {
   return date.toISOString();
 };
 
-export const BOOKING_SEED: Booking[] = [
-  { id: "BK-6182", customer: "Aarav Mehta", phone: "+91 98••• 2410", stationId: "PC-04", game: "Valorant", startAt: atToday(19, 30), durationMinutes: 120, guests: 1, amountPaise: 30000, status: "confirmed" },
-  { id: "BK-6183", customer: "Mira Joshi", phone: "+91 99••• 5208", stationId: "PS5-2", game: "EA SPORTS FC 26", startAt: atToday(20), durationMinutes: 90, guests: 2, amountPaise: 33000, status: "confirmed" },
-  { id: "BK-6184", customer: "The Queue Squad", phone: "+91 97••• 1830", stationId: "PC-07", game: "Counter-Strike 2", startAt: atDay(1, 17), durationMinutes: 180, guests: 4, amountPaise: 90000, status: "pending" },
-  { id: "BK-6185", customer: "Sana Khan", phone: "+91 98••• 1174", stationId: "VR-01", game: "Beat Saber", startAt: atDay(1, 19), durationMinutes: 60, guests: 1, amountPaise: 28000, status: "confirmed" },
-  { id: "BK-6186", customer: "Dev Malhotra", phone: "+91 96••• 7702", stationId: "PC-10", game: "Apex Legends", startAt: atDay(2, 16, 30), durationMinutes: 120, guests: 1, amountPaise: 36000, status: "confirmed" },
-  { id: "BK-6187", customer: "Rhea Shah", phone: "+91 97••• 6431", stationId: "PS5-3", game: "EA SPORTS FC 26", startAt: atDay(3, 18), durationMinutes: 90, guests: 2, amountPaise: 33000, status: "pending" },
-];
+export function buildBookingSeed(baseDate: Date): Booking[] {
+  return [
+    { id: "BK-6182", customer: "Aarav Mehta", phone: "+91 98••• 2410", stationId: "PC-04", game: "Valorant", startAt: atDayOffset(baseDate, 0, 19, 30), durationMinutes: 120, guests: 1, amountPaise: 30000, status: "confirmed" },
+    { id: "BK-6183", customer: "Mira Joshi", phone: "+91 99••• 5208", stationId: "PS5-2", game: "EA SPORTS FC 26", startAt: atDayOffset(baseDate, 0, 20, 0), durationMinutes: 90, guests: 2, amountPaise: 33000, status: "confirmed" },
+    { id: "BK-6184", customer: "The Queue Squad", phone: "+91 97••• 1830", stationId: "PC-07", game: "Counter-Strike 2", startAt: atDayOffset(baseDate, 1, 17, 0), durationMinutes: 180, guests: 4, amountPaise: 90000, status: "pending" },
+    { id: "BK-6185", customer: "Sana Khan", phone: "+91 98••• 1174", stationId: "VR-01", game: "Beat Saber", startAt: atDayOffset(baseDate, 1, 19, 0), durationMinutes: 60, guests: 1, amountPaise: 28000, status: "confirmed" },
+    { id: "BK-6186", customer: "Dev Malhotra", phone: "+91 96••• 7702", stationId: "PC-10", game: "Apex Legends", startAt: atDayOffset(baseDate, 2, 16, 30), durationMinutes: 120, guests: 1, amountPaise: 36000, status: "confirmed" },
+    { id: "BK-6187", customer: "Rhea Shah", phone: "+91 97••• 6431", stationId: "PS5-3", game: "EA SPORTS FC 26", startAt: atDayOffset(baseDate, 3, 18, 0), durationMinutes: 90, guests: 2, amountPaise: 33000, status: "pending" },
+  ];
+}
+
+export const BOOKING_SEED: Booking[] = buildBookingSeed(DEMO_NOW);
 
 export type Customer = { id: string; name: string; phone: string; email: string; visits: number; spendPaise: number; member: "Gold" | "Core" | "None"; lastVisit: string; status: "active" | "inactive" };
 export const CUSTOMER_SEED: Customer[] = [
@@ -214,14 +263,26 @@ export const PRODUCT_SEED: PosProduct[] = [
   { id: "PR-08", name: "Chocolate bar", category: "Snacks", pricePaise: 7000, stock: 21, icon: "chocolate" },
 ];
 
-export type Transaction = { id: string; customer: string; method: PaymentMethod; amountPaise: number; createdAt: string; reference: string; status: "settled" | "pending" | "reversed"; kind: "session" | "pos" | "booking" | "manual" };
+export type Transaction = {
+  id: string;
+  customer: string;
+  method: PaymentMethod;
+  amountPaise: number;
+  createdAt: string;
+  reference: string;
+  status: "settled" | "pending" | "reversed";
+  kind: "session" | "pos" | "booking" | "manual";
+  sessionId?: string;
+  bookingId?: string;
+  stationId?: string;
+};
 export const TRANSACTION_SEED: Transaction[] = [
-  { id: "TX-98124", customer: "Aarav Mehta", method: "upi-manual", amountPaise: 84000, createdAt: atToday(14, 12), reference: "UPI-74H2K", status: "settled", kind: "session" },
-  { id: "TX-98123", customer: "Mira Joshi", method: "cash", amountPaise: 32000, createdAt: atToday(13, 52), reference: "CSH-1482", status: "settled", kind: "pos" },
-  { id: "TX-98122", customer: "Kabir Rao", method: "online", amountPaise: 150000, createdAt: atToday(13, 19), reference: "PAY-2814", status: "settled", kind: "booking" },
-  { id: "TX-98121", customer: "Sana Khan", method: "split", amountPaise: 75000, createdAt: atToday(12, 43), reference: "SPL-7621", status: "settled", kind: "session" },
+  { id: "TX-98124", customer: "Rohan Mehta", method: "upi-manual", amountPaise: 84000, createdAt: atToday(14, 12), reference: "UPI-74H2K", status: "settled", kind: "session", sessionId: "SES-2408", stationId: "PC-01" },
+  { id: "TX-98123", customer: "Mira Joshi", method: "cash", amountPaise: 32000, createdAt: atToday(13, 52), reference: "CSH-1482", status: "settled", kind: "pos", sessionId: "SES-2413", stationId: "VR-02" },
+  { id: "TX-98122", customer: "Kabir Rao", method: "online", amountPaise: 150000, createdAt: atToday(13, 19), reference: "PAY-2814", status: "settled", kind: "booking", bookingId: "BK-6180", sessionId: "SES-2410", stationId: "PC-05" },
+  { id: "TX-98121", customer: "Sana Khan", method: "split", amountPaise: 75000, createdAt: atToday(12, 43), reference: "SPL-7621", status: "settled", kind: "session", sessionId: "SES-2411", stationId: "PC-08" },
   { id: "TX-98120", customer: "Dev Malhotra", method: "upi-manual", amountPaise: 21000, createdAt: atToday(12, 18), reference: "UPI-3F9P", status: "pending", kind: "manual" },
-  { id: "TX-98119", customer: "Anaya Shah", method: "cash", amountPaise: 45000, createdAt: atToday(11, 47), reference: "CSH-1474", status: "settled", kind: "pos" },
+  { id: "TX-98119", customer: "Anaya Shah", method: "cash", amountPaise: 45000, createdAt: atToday(11, 47), reference: "CSH-1474", status: "settled", kind: "pos", sessionId: "SES-2409", stationId: "PC-03" },
 ];
 
 export type StaffMember = { id: string; name: string; email: string; role: StudioRole; outlet: string; lastActive: string; status: "active" | "invited" | "suspended" };
@@ -279,11 +340,11 @@ export const statusTone: Record<StationStatus, string> = {
 };
 
 export const methodLabel: Record<PaymentMethod, string> = {
-  cash: "Cash", "upi-manual": "Manual UPI", online: "Online", split: "Split payment",
+  cash: "Cash", "upi-manual": "Manual UPI", online: "Online Zoho UPI", split: "Split payment",
 };
 
 export const transactionTypeLabel: Record<Transaction["kind"], string> = {
-  session: "Gaming session", pos: "POS order", booking: "Reservation", manual: "Manual collection",
+  session: "Gaming session bill", pos: "Food & tab order", booking: "Online booking", manual: "Manual collection",
 };
 
 export const ANALYTICS_ICON = BarChart3;

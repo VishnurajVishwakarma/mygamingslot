@@ -56,8 +56,8 @@ export function SectionTitle({ title, detail, action }: { title: string; detail?
   );
 }
 
-export function Panel({ children, className, padding = true }: { children: ReactNode; className?: string; padding?: boolean }) {
-  return <Card className={cn("studio-card", padding && "p-4 sm:p-5", className)}>{children}</Card>;
+export function Panel({ id, children, className, padding = true }: { id?: string; children: ReactNode; className?: string; padding?: boolean }) {
+  return <Card id={id} className={cn("studio-card scroll-mt-20", padding && "p-4 sm:p-5", className)}>{children}</Card>;
 }
 
 export function MetricCard({
@@ -115,6 +115,7 @@ export function DataTable<TData>({
   emptyTitle = "No matching records",
   emptyDescription = "Try adjusting your filters or search terms.",
   pageSize = 8,
+  mobileCard,
 }: {
   data: TData[];
   columns: ColumnDef<TData, unknown>[];
@@ -123,6 +124,7 @@ export function DataTable<TData>({
   emptyTitle?: string;
   emptyDescription?: string;
   pageSize?: number;
+  mobileCard?: (row: TData) => ReactNode;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -150,7 +152,22 @@ export function DataTable<TData>({
         {toolbar ? <div className="flex shrink-0 flex-wrap items-center gap-2">{toolbar}</div> : null}
         <span className="hidden font-mono text-xs tabular-nums text-studio-muted lg:inline">{table.getFilteredRowModel().rows.length} records</span>
       </div>
-      <div className="w-full overflow-x-auto">
+      {mobileCard ? (
+        <div className="space-y-2.5 p-3 md:hidden">
+          {rows.length ? rows.map((row) => (
+            <div key={row.id} className="rounded-xl border border-studio-border bg-studio-bg/60 p-3.5">
+              {mobileCard(row.original)}
+            </div>
+          )) : (
+            <div className="rounded-xl border border-dashed border-studio-border p-6 text-center">
+              <span className="mx-auto grid size-9 place-items-center rounded-lg bg-studio-raised text-studio-muted"><TriangleAlert size={16} /></span>
+              <p className="mt-3 text-sm font-semibold text-studio-fg">{emptyTitle}</p>
+              <p className="mt-1 text-xs leading-5 text-studio-muted">{emptyDescription}</p>
+            </div>
+          )}
+        </div>
+      ) : null}
+      <div className={cn("w-full overflow-x-auto", mobileCard && "hidden md:block")}>
         <Table className="studio-table min-w-[680px]">
           <TableHeader>
             <TableRow>
@@ -198,8 +215,8 @@ export function DataTable<TData>({
       <div className="flex items-center justify-between border-t border-studio-border px-3 py-2.5">
         <span className="font-mono text-xs tabular-nums text-studio-muted">Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}</span>
         <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="icon" aria-label="Previous page" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="studio-icon-button size-8"><ChevronLeft size={14} /></Button>
-          <Button variant="ghost" size="icon" aria-label="Next page" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="studio-icon-button size-8"><ChevronRight size={14} /></Button>
+          <Button variant="ghost" size="icon" aria-label="Previous page" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} className="studio-icon-button size-11 sm:size-8"><ChevronLeft size={14} /></Button>
+          <Button variant="ghost" size="icon" aria-label="Next page" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} className="studio-icon-button size-11 sm:size-8"><ChevronRight size={14} /></Button>
         </div>
       </div>
     </div>

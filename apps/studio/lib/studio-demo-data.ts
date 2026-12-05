@@ -326,7 +326,7 @@ export const OWNER_ALERTS_SEED: OwnerAlertRule[] = [
 export const CASH_LEAK_FLAGS_SEED: CashLeakFlag[] = [
   { id: "CL-104", staffName: "Nikhil Verma", staffRole: "Cashier", category: "discount", detail: "Applied 25% manual discount on SES-2409 without manager code", impactPaise: 9000, timestamp: "2026-11-29T15:40:00+05:30", status: "flagged" },
   { id: "CL-103", staffName: "Dev Patel", staffRole: "Receptionist", category: "manual-time-edit", detail: "Reduced billed elapsed time by 20 min on PC-07 walk-in", impactPaise: 5000, timestamp: "2026-11-29T13:15:00+05:30", status: "flagged" },
-  { id: "CL-102", staffName: "Nikhil Verma", staffRole: "Cashier", category: "void", detail: "Voided 2x Cold Brew line after KOT print on POS-118", impactPaise: 24000, timestamp: "2026-11-28T21:05:00+05:30", status: "reviewed" },
+  { id: "CL-102", staffName: "Nikhil Verma", staffRole: "Cashier", category: "void", detail: "Voided 2x Cold Brew line after Kitchen ticket print on POS-118", impactPaise: 24000, timestamp: "2026-11-28T21:05:00+05:30", status: "reviewed" },
   { id: "CL-101", staffName: "Meera Nair", staffRole: "Manager", category: "drawer-variance", detail: "Shift handover counted ₹120 short vs expected register total", impactPaise: 12000, timestamp: "2026-11-27T23:10:00+05:30", status: "reviewed" },
 ];
 
@@ -462,7 +462,7 @@ export const IDLE_HOURS_SEED: IdleHourSlot[] = [
 export const OWNER_TRANSPARENCY_DISCLOSURE = [
   "PIN check-in & shift start/end timestamps (zero selfie camera tracking)",
   "Counter voids, >15% discounts, and manual elapsed-time overrides",
-  "Cash drawer opening float, UPI UTR references, and closeout variance",
+  "Cash drawer opening float, UPI reference numbers, and closeout variance",
   "Station bill lock/unlock history tied directly to active customer tabs",
 ];
 
@@ -495,6 +495,70 @@ export const COMMERCIAL_DEPOSIT_TIERS: Record<
     note: "Lowest 0.25% Book My Game fee + ~0.59% Zoho UPI · 100% refundable on exit",
   },
 };
+
+export type PayoutStatementLine = {
+  id: string;
+  windowLabel: string;
+  settledDate: string;
+  grossOnlinePaise: number;
+  platformSharePaise: number;
+  platformShareRateLabel: string;
+  gatewayFeePaise: number;
+  gatewayDetailLabel: string;
+  netPayoutPaise: number;
+  status: "owed" | "paid";
+};
+
+export const PAYOUT_STATEMENTS_SEED: PayoutStatementLine[] = [
+  {
+    id: "PO-2026-W49",
+    windowLabel: "Current payout cycle (owed to café)",
+    settledDate: "Next payout",
+    grossOnlinePaise: 8_450_000, // ₹84,500.00
+    platformSharePaise: 29_575, // ₹295.75 (0.35%)
+    platformShareRateLabel: "0.35% (₹10,000 deposit tier)",
+    gatewayFeePaise: 49_855, // ₹498.55 (~0.59%)
+    gatewayDetailLabel: "Payout to your bank · Zoho, at cost",
+    netPayoutPaise: 8_370_570, // ₹83,705.70
+    status: "owed",
+  },
+  {
+    id: "PO-2026-W48",
+    windowLabel: "Previous 7-day cycle",
+    settledDate: "7 days ago",
+    grossOnlinePaise: 7_820_000,
+    platformSharePaise: 27_370,
+    platformShareRateLabel: "0.35%",
+    gatewayFeePaise: 46_138,
+    gatewayDetailLabel: "Payout to your bank · Zoho, at cost",
+    netPayoutPaise: 7_746_492,
+    status: "paid",
+  },
+  {
+    id: "PO-2026-W47",
+    windowLabel: "Prior 7-day cycle",
+    settledDate: "14 days ago",
+    grossOnlinePaise: 7_140_000,
+    platformSharePaise: 24_990,
+    platformShareRateLabel: "0.35%",
+    gatewayFeePaise: 42_126,
+    gatewayDetailLabel: "Payout to your bank · Zoho, at cost",
+    netPayoutPaise: 7_072_884,
+    status: "paid",
+  },
+];
+
+export function computeNextPayoutLabel(baseDate: Date, frequency: "weekly" | "monthly"): string {
+  const next = new Date(baseDate);
+  if (frequency === "monthly") {
+    next.setMonth(next.getMonth() + 1, 1);
+  } else {
+    const day = next.getDay(); // 0 Sun .. 6 Sat
+    const daysUntilMonday = day === 1 ? 7 : (8 - day) % 7 || 7;
+    next.setDate(next.getDate() + daysUntilMonday);
+  }
+  return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(next);
+}
 
 export const INITIAL_STAFF_PINS: Record<string, { pin: string; checkedIn: boolean; shift: string; checkInAt: string }> = {
   "ST-102": { pin: "1101", checkedIn: true, shift: "10:00 AM – 8:00 PM", checkInAt: "10:04 AM" },

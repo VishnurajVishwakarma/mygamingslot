@@ -6,8 +6,8 @@ import { StudioProvider } from "@/components/studio/studio-provider";
 import { StudioShell } from "@/components/studio/studio-shell";
 
 export const metadata: Metadata = {
-  title: { default: "Business overview", template: "%s · mygamingslot Studio" },
-  description: "The operating workspace for mygamingslot gaming venues.",
+  title: { default: "Today", template: "%s · mygamingslot Studio" },
+  description: "The operating workspace for Indian gaming cafés — Book My Game Studio.",
 };
 
 export default function StudioLayout({ children }: { children: ReactNode }) {

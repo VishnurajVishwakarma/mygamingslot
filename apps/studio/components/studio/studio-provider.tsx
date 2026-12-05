@@ -9,6 +9,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const setToast = useStudioStore((state) => state.setToast);
 
   useEffect(() => {
+    useStudioStore.getState().syncCurrentDate(new Date());
+  }, []);
+
+  useEffect(() => {
     const previous = document.documentElement.dataset.studioTheme;
     document.documentElement.dataset.studioTheme = theme;
     return () => {

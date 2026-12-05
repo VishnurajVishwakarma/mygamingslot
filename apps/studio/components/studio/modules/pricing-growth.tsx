@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, MessageCircle, PartyPopper, ShieldAlert, Sparkles, Trophy } from "lucide-react";
+import Link from "next/link";
+import { Check, CheckCircle2, MessageCircle, PartyPopper, Phone, ShieldAlert, Sparkles, Trophy } from "lucide-react";
 import { Badge } from "@nexus/ui/components/ui/badge";
 import { Button } from "@nexus/ui/components/ui/button";
 import {
@@ -40,15 +41,15 @@ export function PricingPage() {
     suggestions
       .filter((item) => item.status === "pending")
       .forEach((item) => resolveSuggestion(item.id, "accepted"));
-    setToast("Applied all pending AI demand pricing recommendations.");
+    setToast("Applied all pending AI pricing recommendations.");
   }
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Dynamic & AI Pricing"
-        title="Demand-based station pricing"
-        description="Control PC, PS5 & VR hourly slabs, off-peak fills, extra controller charges, and one-tap AI price recommendations."
+        eyebrow="Grow · Empty-hour fill story"
+        title="Pricing"
+        description="Set station & time-slot pricing (peak/off-peak, happy hours, weekend, student & morning rates, per-controller PS5 rules) and accept or override AI suggestions."
         actions={
           <Button
             onClick={applyAllPending}
@@ -56,7 +57,7 @@ export function PricingPage() {
             className="studio-primary-button min-h-11 gap-2 px-4 text-xs sm:min-h-9"
           >
             <Sparkles size={14} />
-            {pendingCount > 0 ? `Accept ${pendingCount} AI suggestion(s)` : "All AI pricing synced"}
+            {pendingCount > 0 ? `Accept ${pendingCount} AI suggestions` : "All AI suggestions synced"}
           </Button>
         }
       />
@@ -64,10 +65,10 @@ export function PricingPage() {
       <Panel>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <SectionTitle
-            title="AI price suggestions"
-            detail="Analyzes empty hours vs peak waitlists. Accept in 1 tap or enter a custom floor override."
+            title="AI demand pricing suggestions"
+            detail="Part of Grow empty-hour fill: drop slow 2–5 PM rates or lift peak weekend rates in 1 tap."
           />
-          <Badge className="studio-badge studio-badge-cyan">Demand engine · demo</Badge>
+          <Link href="/studio/whatsapp" className="text-xs text-studio-lime hover:underline">Next: WhatsApp alerts →</Link>
         </div>
         <div className="grid gap-3 lg:grid-cols-3">
           {suggestions.map((suggestion) => (
@@ -201,9 +202,7 @@ export function PricingPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2 rounded-xl border border-studio-border bg-studio-bg/50 p-3.5">
-                <Label htmlFor="pkg-3hr" className="text-xs text-studio-muted">
-                  3-hour combo pack (₹)
-                </Label>
+                <Label htmlFor="pkg-3hr" className="text-xs text-studio-muted">3-hour package (₹)</Label>
                 <Input
                   id="pkg-3hr"
                   type="number"
@@ -218,9 +217,7 @@ export function PricingPage() {
               </div>
 
               <div className="space-y-2 rounded-xl border border-studio-border bg-studio-bg/50 p-3.5">
-                <Label htmlFor="extra-ctrl" className="text-xs text-studio-muted">
-                  Per-controller add-on (₹/hr)
-                </Label>
+                <Label htmlFor="extra-ctrl" className="text-xs text-studio-muted">Per-controller PS5 add-on (₹/hr)</Label>
                 <Input
                   id="extra-ctrl"
                   type="number"
@@ -237,9 +234,7 @@ export function PricingPage() {
               </div>
 
               <div className="space-y-2 rounded-xl border border-studio-border bg-studio-bg/50 p-3.5">
-                <Label htmlFor="student-disc" className="text-xs text-studio-muted">
-                  Student / morning discount (%)
-                </Label>
+                <Label htmlFor="student-disc" className="text-xs text-studio-muted">Student / morning discount (%)</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <Input
                     id="student-disc"
@@ -265,7 +260,7 @@ export function PricingPage() {
                     className="h-11 border-studio-border bg-studio-surface font-mono text-sm"
                   />
                 </div>
-                <p className="text-[11px] text-studio-muted">Left: Student % · Right: Morning %</p>
+                <p className="text-[11px] text-studio-muted">Student % · Morning %</p>
               </div>
 
               <div className="space-y-2 rounded-xl border border-studio-border bg-studio-bg/50 p-3.5">
@@ -327,9 +322,7 @@ export function PricingPage() {
             />
           </div>
           <DialogFooter className="studio-dialog-footer gap-2">
-            <Button variant="outline" onClick={() => setOverrideTarget(null)} className="studio-secondary-button min-h-11 sm:min-h-9">
-              Cancel
-            </Button>
+            <Button variant="outline" onClick={() => setOverrideTarget(null)} className="studio-secondary-button min-h-11 sm:min-h-9">Cancel</Button>
             <Button
               onClick={() => {
                 if (overrideTarget) {
@@ -352,40 +345,119 @@ export function WhatsappPage() {
   const workflows = useStudioStore((state) => state.whatsappWorkflows);
   const consentLedger = useStudioStore((state) => state.consentLedger);
   const ownerAlerts = useStudioStore((state) => state.ownerAlerts);
+  const idleHours = useStudioStore((state) => state.idleHours);
+  const whatsappNumber = useStudioStore((state) => state.whatsappNumber);
+  const whatsappConnected = useStudioStore((state) => state.whatsappConnected);
+  const setWhatsappNumber = useStudioStore((state) => state.setWhatsappNumber);
+  const toggleWhatsappConnected = useStudioStore((state) => state.toggleWhatsappConnected);
   const toggleWorkflow = useStudioStore((state) => state.toggleWhatsappWorkflow);
   const toggleConsent = useStudioStore((state) => state.toggleConsentEntry);
   const toggleOwnerAlert = useStudioStore((state) => state.toggleOwnerAlert);
   const simulateOwnerAlert = useStudioStore((state) => state.simulateOwnerAlert);
-  const setToast = useStudioStore((state) => state.setToast);
+  const sendIdleOffer = useStudioStore((state) => state.sendIdleHourOffer);
 
   const optedInCount = consentLedger.filter((entry) => entry.optedIn).length;
-  const estBlastCost = optedInCount * 48;
+  const armedAlertsCount = ownerAlerts.filter((a) => a.enabled).length;
+  const enabledWorkflowsCount = workflows.filter((w) => w.enabled).length;
+  // Exact 4 of 5 * ₹0.48 = ₹1.92 off-peak blast cost preview
+  const offPeakBlastPaise = optedInCount * 48;
+  const primaryIdle = idleHours[0];
 
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="WhatsApp & Remote Alerts"
-        title="Automated WhatsApp & owner alerts"
-        description="Per-café WhatsApp triggers for guests, a transparent consent ledger with send-cost preview, and remote alerts when you are away from the floor."
+        eyebrow="Grow · Guided 6-step setup path"
+        title="WhatsApp alerts"
+        description="Configure your café's WhatsApp setup in six sequential steps — finish any uncompleted step or trigger an off-peak blast right away."
         actions={
-          <Button
-            onClick={() => setToast(`Queued off-peak test blast for ${optedInCount} opted-in regulars (${formatINR(estBlastCost)} Meta cost).`)}
-            className="studio-primary-button min-h-11 gap-2 px-4 text-xs sm:min-h-9"
-          >
-            <MessageCircle size={14} /> Preview off-peak blast ({formatINR(estBlastCost)})
-          </Button>
+          <Badge className="studio-badge studio-badge-lime font-mono">
+            {armedAlertsCount} owner alerts armed · {optedInCount} of {consentLedger.length} consent
+          </Badge>
         }
       />
 
+      {/* Step 1: Connect the number */}
       <Panel>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <SectionTitle
-            title="Remote owner WhatsApp alerts (off the floor)"
-            detail="Instant pings when high-value events occur while another staff member is running the desk."
-          />
-          <Badge className="studio-badge studio-badge-lime">Owner protection</Badge>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-studio-border pb-3">
+          <div>
+            <Badge className="studio-badge studio-badge-lime font-mono">Step 1 of 6</Badge>
+            <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Connect your café WhatsApp number</h2>
+            <p className="mt-0.5 text-xs text-studio-muted">Per-café WhatsApp sender configured separately for this Bandra Arena tenant.</p>
+          </div>
+          <Badge className={whatsappConnected ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
+            {whatsappConnected ? "Connected" : "Needs number"}
+          </Badge>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-[220px] flex-1 space-y-1.5">
+            <Label htmlFor="wa-phone" className="text-xs text-studio-muted">Verified WhatsApp Business number</Label>
+            <div className="relative">
+              <Phone size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-studio-muted" />
+              <Input
+                id="wa-phone"
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                className="h-11 pl-9 font-mono text-xs"
+              />
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant={whatsappConnected ? "outline" : "default"}
+            onClick={toggleWhatsappConnected}
+            className={whatsappConnected ? "studio-secondary-button min-h-11 text-xs" : "studio-primary-button min-h-11 text-xs"}
+          >
+            {whatsappConnected ? "Pause number" : "Connect number"}
+          </Button>
+        </div>
+      </Panel>
+
+      {/* Step 2: Confirm the consent ledger */}
+      <Panel>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-studio-border pb-3">
+          <div>
+            <Badge className="studio-badge studio-badge-lime font-mono">Step 2 of 6</Badge>
+            <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Confirm the consent ledger</h2>
+            <p className="mt-0.5 text-xs text-studio-muted">Only opted-in regulars receive off-peak or win-back offers. Send cost updates live in Step 5.</p>
+          </div>
+          <Badge className="studio-badge studio-badge-cyan font-mono">{optedInCount} of {consentLedger.length} opted in</Badge>
+        </div>
+        <div className="mt-3 space-y-2">
+          {consentLedger.map((entry) => (
+            <div
+              key={entry.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-studio-border bg-studio-bg/50 px-3.5 py-2.5"
+            >
+              <div>
+                <p className="text-sm font-semibold text-studio-fg">{entry.customer}</p>
+                <p className="font-mono text-xs text-studio-muted">{entry.phone} · Captured via {entry.source}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge className={entry.optedIn ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
+                  {entry.optedIn ? "Opted in" : "Opted out"}
+                </Badge>
+                <Switch
+                  aria-label={`Consent toggle for ${entry.customer}`}
+                  checked={entry.optedIn}
+                  onCheckedChange={() => toggleConsent(entry.id)}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
+      {/* Step 3: Arm owner alerts */}
+      <Panel>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-studio-border pb-3">
+          <div>
+            <Badge className="studio-badge studio-badge-lime font-mono">Step 3 of 6</Badge>
+            <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Arm owner alerts (when you are off the floor)</h2>
+            <p className="mt-0.5 text-xs text-studio-muted">Instant WhatsApp ping on idle peak stations, big discounts, drawer mismatches or no-shows.</p>
+          </div>
+          <Badge className="studio-badge studio-badge-lime font-mono">{armedAlertsCount} armed</Badge>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
           {ownerAlerts.map((alert) => (
             <div key={alert.id} className="flex flex-col justify-between gap-3 rounded-xl border border-studio-border bg-studio-bg/60 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -413,15 +485,17 @@ export function WhatsappPage() {
         </div>
       </Panel>
 
+      {/* Step 4: Set guest automations */}
       <Panel>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <SectionTitle
-            title="Customer WhatsApp automations"
-            detail="Per-café template rules with real Meta/WABA send-cost estimates."
-          />
-          <Badge className="studio-badge studio-badge-violet">Per-café tenant config</Badge>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-studio-border pb-3">
+          <div>
+            <Badge className="studio-badge studio-badge-lime font-mono">Step 4 of 6</Badge>
+            <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Set guest automations &amp; equal review link</h2>
+            <p className="mt-0.5 text-xs text-studio-muted">Confirmations, reminders, no-show recovery, win-back &amp; off-peak offers, plus honest Google review request.</p>
+          </div>
+          <Badge className="studio-badge studio-badge-violet font-mono">{enabledWorkflowsCount}/{workflows.length} active</Badge>
         </div>
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
           {workflows.map((wf) => (
             <div key={wf.id} className="rounded-xl border border-studio-border bg-studio-bg/60 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -443,7 +517,7 @@ export function WhatsappPage() {
               </p>
               {wf.category === "review" ? (
                 <p className="mt-2 text-xs text-studio-success">
-                  Compliance lock: every checked-out gamer gets this identical link ({GOOGLE_REVIEW_LINK}) — no review gating and no review rewards.
+                  Same link for every player ({GOOGLE_REVIEW_LINK}) — zero score hiding and zero rewards for reviews.
                 </p>
               ) : (
                 <p className="mt-2 font-mono text-[11px] text-studio-muted">Sent this month: {wf.sentCount} messages</p>
@@ -453,42 +527,51 @@ export function WhatsappPage() {
         </div>
       </Panel>
 
-      <Panel>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <SectionTitle
-            title="WhatsApp opt-in consent ledger"
-            detail="Only opted-in regulars receive off-peak or win-back offers (DPDP compliant)."
-          />
-          <Badge className="studio-badge studio-badge-lime font-mono">
-            {optedInCount}/{consentLedger.length} opted in
-          </Badge>
-        </div>
-        <div className="space-y-2">
-          {consentLedger.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-studio-border bg-studio-bg/50 px-3.5 py-2.5"
-            >
-              <div>
-                <p className="text-sm font-semibold text-studio-fg">{entry.customer}</p>
-                <p className="font-mono text-xs text-studio-muted">
-                  {entry.phone} · Captured via {entry.source}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Badge className={entry.optedIn ? "studio-badge studio-badge-lime" : "studio-badge studio-badge-warning"}>
-                  {entry.optedIn ? "Opted in" : "Opted out"}
-                </Badge>
-                <Switch
-                  aria-label={`Consent toggle for ${entry.customer}`}
-                  checked={entry.optedIn}
-                  onCheckedChange={() => toggleConsent(entry.id)}
-                />
-              </div>
+      {/* Step 5 & Step 6 */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <Badge className="studio-badge studio-badge-lime font-mono">Step 5 of 6</Badge>
+          <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Show send-cost preview</h2>
+          <p className="mt-1 text-xs text-studio-muted">Transparent WhatsApp Business messaging cost before any off-peak offer goes out.</p>
+          <div className="mt-4 space-y-2 rounded-xl border border-studio-border bg-studio-bg/60 p-4 font-mono text-xs">
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Opted-in regulars in Step 2</span>
+              <span className="text-studio-fg">{optedInCount} guests</span>
             </div>
-          ))}
-        </div>
-      </Panel>
+            <div className="flex justify-between">
+              <span className="text-studio-muted">Marketing template rate (India)</span>
+              <span className="text-studio-fg">₹0.48 / message</span>
+            </div>
+            <div className="flex justify-between border-t border-studio-border pt-2 text-sm font-semibold text-studio-lime">
+              <span>Estimated off-peak blast total</span>
+              <span>{formatINR(offPeakBlastPaise)}</span>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel className="flex flex-col justify-between">
+          <div>
+            <Badge className="studio-badge studio-badge-lime font-mono">Step 6 of 6</Badge>
+            <h2 className="mt-2 font-heading text-base font-semibold text-studio-fg">Send your first off-peak blast</h2>
+            <p className="mt-1 text-xs text-studio-muted">
+              Fill empty 2–5 PM PC rigs today ({primaryIdle?.windowLabel ?? "Tue–Thu · 2–5 PM"}) at {formatINR(offPeakBlastPaise)} total send cost.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-studio-border pt-4">
+            <Button
+              type="button"
+              onClick={() => primaryIdle && sendIdleOffer(primaryIdle.id)}
+              className="studio-primary-button min-h-11 flex-1 gap-2 text-xs"
+            >
+              {primaryIdle?.offered ? <CheckCircle2 size={14} /> : <MessageCircle size={14} />}
+              {primaryIdle?.offered ? "First off-peak blast sent" : `Send off-peak blast (${formatINR(offPeakBlastPaise)})`}
+            </Button>
+            <Button nativeButton={false} render={<Link href="/studio/analytics" />} variant="outline" className="studio-secondary-button min-h-11 text-xs">
+              Track ROI →
+            </Button>
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -508,7 +591,7 @@ export function PackagesPage() {
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("+91 ");
   const [packageName, setPackageName] = useState(packages[0]?.name ?? "Birthday Squad Lockout");
-  const [eventDate, setEventDate] = useState("2026-12-14");
+  const [eventDate, setEventDate] = useState("");
   const [guests, setGuests] = useState("10");
 
   function submitEnquiry() {
@@ -519,7 +602,7 @@ export function PackagesPage() {
       contactName: contactName.trim(),
       phone: phone.trim() || "+91 98200 00000",
       packageName,
-      eventDate,
+      eventDate: eventDate || "Next weekend",
       guests: Math.max(4, Math.round(Number(guests) || 10)),
       depositPaise,
     });
@@ -530,9 +613,9 @@ export function PackagesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Parties, Referrals & Tournaments"
-        title="Group bookings, coin referrals & tournament brackets"
-        description="Capture birthday & corporate packages with upfront deposit, reward off-peak referrals in non-withdrawable coins, and run local cups with Zoho UPI entries."
+        eyebrow="Bookings & events"
+        title="Parties & tournaments"
+        description="Birthday & corporate packages with advance deposits, coin referrals for off-peak hours, and tournament brackets via Zoho UPI (prizes paid outside the platform)."
         actions={
           <Button onClick={() => setEnquiryOpen(true)} className="studio-primary-button min-h-11 gap-2 px-4 text-xs sm:min-h-9">
             <PartyPopper size={14} /> Log party enquiry
@@ -546,9 +629,7 @@ export function PackagesPage() {
             <div>
               <div className="flex items-center justify-between gap-2">
                 <Badge className="studio-badge studio-badge-violet">{pkg.category}</Badge>
-                <span className="font-mono text-xs text-studio-muted">
-                  {pkg.playersIncluded} players · {pkg.durationHours}h
-                </span>
+                <span className="font-mono text-xs text-studio-muted">{pkg.playersIncluded} players · {pkg.durationHours}h</span>
               </div>
               <h2 className="mt-2.5 font-heading text-base font-semibold text-studio-fg">{pkg.name}</h2>
               <p className="mt-1 text-xs leading-5 text-studio-muted">{pkg.includes}</p>
@@ -574,7 +655,7 @@ export function PackagesPage() {
       </div>
 
       <Panel>
-        <SectionTitle title="Active party & corporate enquiries" detail="Update enquiry state as advance deposit arrives via Zoho UPI." />
+        <SectionTitle title="Party & corporate enquiries" detail="Update enquiry state as advance deposit lands via online booking." />
         <div className="mt-3 space-y-2">
           {enquiries.map((item) => (
             <div
@@ -618,15 +699,13 @@ export function PackagesPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel>
-          <SectionTitle
-            title="Referral rewards (off-peak coins)"
-            detail="Non-withdrawable coin credits usable only during idle afternoon windows. Zero gift cards."
-          />
-          <div className="mt-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <SectionTitle title="Referral rewards in coins" detail="Non-withdrawable off-peak coins. Zero gift cards." />
+            <Link href="/studio/customers" className="text-xs text-studio-lime hover:underline">Players &amp; coins →</Link>
+          </div>
+          <div className="mt-3 space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ref-referrer" className="text-xs text-studio-muted">
-                Referrer bonus coins
-              </Label>
+              <Label htmlFor="ref-referrer" className="text-xs text-studio-muted">Referrer bonus coins</Label>
               <Input
                 id="ref-referrer"
                 type="number"
@@ -636,9 +715,7 @@ export function PackagesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ref-friend" className="text-xs text-studio-muted">
-                Friend first-visit coins
-              </Label>
+              <Label htmlFor="ref-friend" className="text-xs text-studio-muted">Friend first-visit coins</Label>
               <Input
                 id="ref-friend"
                 type="number"
@@ -648,7 +725,7 @@ export function PackagesPage() {
               />
             </div>
             <p className="rounded-lg border border-studio-border bg-studio-bg/60 p-3 text-xs leading-5 text-studio-muted">
-              1 coin = ₹1 off-peak seat credit (Mon–Thu 12–5 PM). Non-withdrawable, non-transferable.
+              1 coin = ₹1 off-peak seat credit (Mon–Thu 12–5 PM). Non-withdrawable. Also editable on Players &amp; coins.
             </p>
           </div>
         </Panel>
@@ -656,12 +733,10 @@ export function PackagesPage() {
         <Panel className="lg:col-span-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <SectionTitle
-              title="Tournament brackets & entry ledger"
-              detail="Collect entry fees via Zoho UPI on mygamingslot.com; settle prizes offline at the venue."
+              title="Tournament brackets & UPI entries"
+              detail="Entry fees collected on mygamingslot.com via Zoho UPI. Prizes settled directly at café."
             />
-            <Badge className="studio-badge studio-badge-cyan gap-1">
-              <Trophy size={12} /> Live bracket demo
-            </Badge>
+            <Badge className="studio-badge studio-badge-cyan gap-1"><Trophy size={12} /> Bracket</Badge>
           </div>
           <div className="space-y-4">
             {tournaments.map((trn) => (
@@ -723,50 +798,28 @@ export function PackagesPage() {
         <DialogContent className="studio-dialog sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading">New party or corporate enquiry</DialogTitle>
-            <DialogDescription>Creates a tracked group booking lead with auto-calculated advance deposit.</DialogDescription>
+            <DialogDescription>Logs a tracked group enquiry with advance deposit calculation.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-1">
-            <div className="space-y-1.5">
-              <Label htmlFor="enq-name">Organiser / Company</Label>
-              <Input id="enq-name" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Rohan / Razorpay team" className="h-11" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="enq-phone">WhatsApp phone</Label>
-              <Input id="enq-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-11 font-mono" />
-            </div>
+            <div className="space-y-1.5"><Label htmlFor="enq-name">Organiser / Company</Label><Input id="enq-name" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Rohan / Razorpay team" className="h-11" /></div>
+            <div className="space-y-1.5"><Label htmlFor="enq-phone">WhatsApp phone</Label><Input id="enq-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-11 font-mono" /></div>
             <div className="space-y-1.5">
               <Label>Package</Label>
               <Select value={packageName} onValueChange={(value) => value && setPackageName(value)}>
-                <SelectTrigger className="h-11">
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                 <SelectContent className="studio-popover">
-                  {packages.map((pkg) => (
-                    <SelectItem key={pkg.id} value={pkg.name}>
-                      {pkg.name} ({formatINR(pkg.pricePaise)})
-                    </SelectItem>
-                  ))}
+                  {packages.map((pkg) => <SelectItem key={pkg.id} value={pkg.name}>{pkg.name} ({formatINR(pkg.pricePaise)})</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="enq-date">Event date</Label>
-                <Input id="enq-date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="h-11 font-mono" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="enq-guests">Guests</Label>
-                <Input id="enq-guests" type="number" min={4} value={guests} onChange={(e) => setGuests(e.target.value)} className="h-11 font-mono" />
-              </div>
+              <div className="space-y-1.5"><Label htmlFor="enq-date">Event date</Label><Input id="enq-date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="h-11 font-mono" /></div>
+              <div className="space-y-1.5"><Label htmlFor="enq-guests">Guests</Label><Input id="enq-guests" type="number" min={4} value={guests} onChange={(e) => setGuests(e.target.value)} className="h-11 font-mono" /></div>
             </div>
           </div>
           <DialogFooter className="studio-dialog-footer gap-2">
-            <Button variant="outline" onClick={() => setEnquiryOpen(false)} className="studio-secondary-button min-h-11 sm:min-h-9">
-              Cancel
-            </Button>
-            <Button onClick={submitEnquiry} className="studio-primary-button min-h-11 sm:min-h-9">
-              Save enquiry
-            </Button>
+            <Button variant="outline" onClick={() => setEnquiryOpen(false)} className="studio-secondary-button min-h-11 sm:min-h-9">Cancel</Button>
+            <Button onClick={submitEnquiry} className="studio-primary-button min-h-11 sm:min-h-9">Save enquiry</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
