@@ -251,12 +251,138 @@ Mock data is fine. On a pitch visit it has to match the day and the lists on scr
 
 ### Multi-tenant architecture
 
-Keep the product consistent with three interfaces: customer storefronts (`apps/customer`), the Studio dashboard (`apps/studio`), and platform admin. There is no admin app in the repo yet — platform admin is planned. On the cafe-owner screen, payout frequency and the deposit tier (set for this cafe in admin) use the label "Set by Book My Game — shown here for your café". Keep those controls on Your charges. The owner screen does not say Admin Console (Planned) or Admin app: Planned.
+Keep the product consistent with three interfaces: customer storefronts (`apps/customer`), the Studio dashboard (`apps/studio`), and platform admin. There is no admin app in the repo yet — platform admin is planned. On the cafe-owner screen, payout frequency and the deposit tier (set for this cafe in admin) use the label "Set by Book My Game — shown here for your café". Keep those controls on Your charges. The owner screen does not say Admin Console (Planned) or Admin app: Planned. A fourth component, the Book My Game MCP server, is planned on the same demo scope. It is specified in Book My Game MCP server, and the diagram in that section is the component map for these interfaces, cafe subdomain sites, the MCP server, the booking engine, Zoho UPI, and WhatsApp alerts.
 
 - WhatsApp automations configured per cafe tenant.
 - Every cafe gets a free branded subdomain `<slug>.mygamingslot.com` with an editable website template, plus custom external domain management.
 - Tenant-scoped API keys for external websites and third-party integrations.
 - Booking-website provisioning: all bookings and Zoho UPI payments route through the Book My Game platform (mygamingslot.com), including from custom domains.
+- Book My Game MCP server (planned, demo scope): AI assistants book through the same booking engine and APIs. See Book My Game MCP server.
+
+### Book My Game MCP server
+
+There is no MCP server in the repo yet — the Book My Game MCP server is planned, on the same demo scope as the rest of this file. It is a first-class architecture component beside the customer site, cafe subdomain sites, Studio, and platform admin. Model Context Protocol (MCP) is the wire the AI tool speaks. Book My Game stays the system of record.
+
+#### Purpose
+
+Any player can connect Book My Game to Claude, ChatGPT, Grok, or any other MCP-capable AI tool and book a gaming cafe in natural language. A request such as "book a gaming cafe for me for Valorant tomorrow 7pm near Borivali" is searched, priced, held, and paid inside that chat. The confirmation (booking id, cafe, station, time, and amount) returns in the same conversation. The player stays in the chat for the whole booking.
+
+#### One-click connect
+
+The server is a remote MCP server over Streamable HTTP at a stable URL, `https://mcp.mygamingslot.com/mcp`. The customer site offers a Connect to Claude, Connect to ChatGPT, and Connect to Grok button. Each button opens that client's remote-MCP connect flow with the stable URL already filled in. Setup is that one click. The button hands the client the URL, so the player never assembles headers, a client id, or a token by hand.
+
+Auth is OAuth 2.1 with PKCE (S256), as the MCP authorization spec requires:
+
+- Protected-resource metadata (RFC 9728) on the MCP host, advertised from the Streamable HTTP `WWW-Authenticate` challenge, so the client can discover the authorization server.
+- Authorization-server metadata (RFC 8414) on the Book My Game account host.
+- Dynamic client registration (RFC 7591), so any MCP client can register itself.
+
+The authorization server is the existing Book My Game customer account. The player signs in with phone OTP on that account, then approves scopes on a consent screen. The screen uses player language and these scopes:
+
+- `cafes:read` — see cafes, live prices, and public offers.
+- `bookings:read` — see your bookings.
+- `bookings:write` — book, reschedule, and cancel. A granted scope lets the client call the tool. Every write still waits for an explicit yes in the chat, including the price.
+
+The authorization server issues access tokens and refresh tokens. The client refreshes access without another OTP until the refresh token expires or the player revokes it. Refresh tokens rotate on use. Customer account settings list connected AI assistants and offer Revoke. Revoke invalidates that client's refresh and access tokens immediately, and the MCP server rejects them on the next call.
+
+The MCP server applies per-user rate limits, keyed by the Book My Game user id. Write tools have a tighter ceiling than reads. Unauthenticated discovery is limited per client IP. A call over the limit returns a rate-limit error and does not hold a slot or create a booking.
+
+#### Tool surface
+
+Read-only discovery tools may run with no signed-in player. They publish `readOnlyHint: true`. Write tools (`create_booking`, `reschedule_booking`, `cancel_booking`) require a signed-in player with `bookings:write`, and they require explicit user confirmation in the chat before the client calls them. Write tools publish `destructiveHint: true` and `idempotentHint: false`. `list_my_bookings` is read-only and requires `bookings:read`.
+
+**`search_cafes`** — read-only, unauthenticated allowed.
+
+- Inputs: location or area, or a station; game (for example Valorant); platform `PC`, `PS5`, or `VR`; date and time; party size; price range.
+- Outputs: matching cafes. Each row has cafe id, name, area, distance, platforms on the floor, and a starting price for the requested time.
+
+**`get_cafe_details`** — read-only, unauthenticated allowed.
+
+- Inputs: cafe id.
+- Outputs: name, address and area, station inventory by type, games, opening hours, the rate card, and the cancellation summary the player would see on that cafe's page.
+
+**`check_availability`** — read-only, unauthenticated allowed.
+
+- Inputs: cafe, station type, date, time, duration.
+- Outputs: open slots for that request. Each slot includes the live dynamic price for that cafe and station type (the same demand-based price Pricing uses).
+
+**`create_booking`** — write. Confirmation required. Annotations: `destructiveHint: true`, `idempotentHint: false`.
+
+- Inputs: cafe, station type, date, time, duration, party size, game, the price the player confirmed, `user_confirmed: true`, and an idempotency key for a retry of this same confirmation.
+- The server accepts the call only when `user_confirmed` is set and the confirmed price matches the live price. It then holds the slot the same way Bookings holds a slot. Payment is a Zoho UPI payment link returned to the chat, or the player's already-saved Zoho UPI method charged through the existing customer payment flow. The UPI PIN and card details stay on the Zoho payment page.
+- Outputs: booking id and a confirmation: cafe, station, start, duration, amount, and payment state. A retry with the same idempotency key returns the original booking.
+
+**`list_my_bookings`** — read-only, sign-in required.
+
+- Inputs: optional status (`upcoming`, `past`, `cancelled`) and an optional date window.
+- Outputs: the player's bookings. Each row has booking id, cafe, station, start, duration, status, amount, payment state, and source.
+
+**`reschedule_booking`** — write. Confirmation required. Annotations: `destructiveHint: true`, `idempotentHint: false`.
+
+- Inputs: booking id, new date, time, duration, station type when it changes, the new price the player confirmed, `user_confirmed: true`, and an idempotency key.
+- The server re-checks availability and the live price, and it applies the same cancellation window as `cancel_booking`. Inside the non-refundable window it returns that policy result and leaves the original booking in place, unless the cafe grants the existing goodwill reschedule. When the new hold succeeds, the previous slot is released.
+- Outputs: the updated booking id and confirmation (cafe, station, start, duration, amount, payment state).
+
+**`cancel_booking`** — write. Confirmation required. Annotations: `destructiveHint: true`, `idempotentHint: false`.
+
+- Inputs: booking id, `user_confirmed: true`, and an idempotency key.
+- Applies the customer refund policy already used on the customer site. Free cancellation is available at least 2 hours before slot start. Inside those 2 hours, and on a no-show, the booking is non-refundable unless the cafe grants a goodwill reschedule. Pay-at-cafe bookings collect no online payment, so cancellation has no monetary refund. If the cafe does not provide the booked station within 15 minutes of start (the venue grace), the player gets a 100% refund, including any gateway fee, or priority rebooking. The platform cancellation fee is ₹0. Approved refunds go back through Zoho Payments to the original UPI or card, typically within 5–7 business days, including the existing Zoho gateway-fee handling on an eligible cancellation.
+- Outputs: cancellation state, the rule that applied, any refund amount, and the refund destination.
+
+**`get_offers`** — optional, read-only.
+
+- Inputs: cafe or area, and date and time.
+- Outputs: off-peak coin offers and public deals the player can use on a booking. Public deals may be read with no sign-in. The player's coin balance requires `cafes:read` on a signed-in account.
+
+#### Placement
+
+The MCP server is a thin adapter over the same booking engine and APIs the customer site (`apps/customer`), cafe subdomain sites, and tenant-scoped API keys already use. An MCP booking is an online booking on that engine. It appears in the cafe's Studio dashboard the way any online booking does, with source `AI assistant (MCP)`. Check in on that booking opens the station on Live floor. The booking follows that cafe's per-booking fee, payout frequency, and deposit tier. Those rates stay on Your charges and My statement. WhatsApp booking confirmations still follow that cafe's WhatsApp alerts path, because the booking is an ordinary online booking.
+
+#### Architecture diagram
+
+```mermaid
+flowchart TB
+  Claude[Claude]
+  ChatGPT[ChatGPT]
+  Grok[Grok]
+  OtherClients[Other MCP clients]
+  OAuth["OAuth 2.1 server"]
+  MCP["Book My Game MCP server"]
+  CustomerSite["Customer site apps/customer"]
+  CafeSites["Cafe subdomain sites"]
+  Studio["Studio dashboard apps/studio"]
+  Admin["Platform admin planned"]
+  Engine["Booking engine and API"]
+  Zoho["Payments Zoho UPI"]
+  WhatsApp["WhatsApp alerts"]
+
+  Claude -->|"Streamable HTTP"| MCP
+  ChatGPT -->|"Streamable HTTP"| MCP
+  Grok -->|"Streamable HTTP"| MCP
+  OtherClients -->|"Streamable HTTP"| MCP
+  Claude -.->|phone OTP and consent| OAuth
+  ChatGPT -.->|phone OTP and consent| OAuth
+  Grok -.->|phone OTP and consent| OAuth
+  OtherClients -.->|phone OTP and consent| OAuth
+  MCP --> OAuth
+  CustomerSite --> Engine
+  CafeSites --> Engine
+  MCP -->|"same booking API"| Engine
+  Studio --> Engine
+  Engine -->|"online bookings"| Studio
+  Admin --> Engine
+  Engine --> Zoho
+  Engine --> WhatsApp
+```
+
+Claude, ChatGPT, Grok, and other MCP clients call the MCP server over Streamable HTTP at `https://mcp.mygamingslot.com/mcp`. Dotted arrows are the OAuth 2.1 sign-in (phone OTP) and the scope consent screen. The MCP server, the customer site, cafe subdomain sites (`<slug>.mygamingslot.com` and custom domains), Studio (`apps/studio`), and platform admin (planned) all use the one booking engine and its tenant-scoped API. The engine takes payment on Zoho UPI and sends WhatsApp alerts. Bookings created through the MCP server land in Studio with source `AI assistant (MCP)`.
+
+#### Status
+
+Planned, demo scope, marked the same way platform admin is marked: specified here, and not in the repo yet. A pitch may show the connect buttons and a scripted chat confirmation against mock tools. The live safety rules still hold for any demo that can create a booking:
+
+- A booking, reschedule, or cancellation runs only after the player confirms that action in the chat. `create_booking` also requires the player to confirm the price, and the server rejects a price that does not match the live hold.
+- Payment always runs through the existing Zoho UPI gateway, as a payment link in the chat or as the saved method on the customer account.
 
 ### Commercial model
 
